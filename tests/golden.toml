@@ -1,0 +1,91 @@
+# Test-ROM manifest: paths are relative to NES_TESTS_DIR (scripts/fetch-tests.ps1).
+# check = auto runs the blargg $6000 protocol when the ROM writes the signature.
+
+[defaults]
+hash = "xxh3-64"
+frames = 1200
+
+# ---- M1: CPU ----
+[[rom]]
+path = "nes-test-roms/other/nestest.nes"
+check = "nestest"
+note = "automation mode from $C000, diffed against nestest.log (PC, bytes, regs, PPU, CYC)"
+
+[[rom]]
+path = "nes-test-roms/instr_test-v5/rom_singles/01-basics.nes"
+check = "blargg"
+
+[[rom]]
+path = "nes-test-roms/instr_test-v5/rom_singles/02-implied.nes"
+check = "blargg"
+
+[[rom]]
+path = "nes-test-roms/instr_test-v5/rom_singles/03-immediate.nes"
+check = "blargg"
+
+[[rom]]
+path = "nes-test-roms/instr_test-v5/rom_singles/04-zero_page.nes"
+check = "blargg"
+
+[[rom]]
+path = "nes-test-roms/instr_test-v5/rom_singles/05-zp_xy.nes"
+check = "blargg"
+
+[[rom]]
+path = "nes-test-roms/instr_test-v5/rom_singles/06-absolute.nes"
+check = "blargg"
+
+[[rom]]
+path = "nes-test-roms/instr_test-v5/rom_singles/07-abs_xy.nes"
+check = "blargg"
+
+[[rom]]
+path = "nes-test-roms/instr_test-v5/rom_singles/08-ind_x.nes"
+check = "blargg"
+
+[[rom]]
+path = "nes-test-roms/instr_test-v5/rom_singles/09-ind_y.nes"
+check = "blargg"
+
+[[rom]]
+path = "nes-test-roms/instr_test-v5/rom_singles/10-branches.nes"
+check = "blargg"
+
+[[rom]]
+path = "nes-test-roms/instr_test-v5/rom_singles/11-stack.nes"
+check = "blargg"
+
+[[rom]]
+path = "nes-test-roms/instr_test-v5/rom_singles/12-jmp_jsr.nes"
+check = "blargg"
+
+[[rom]]
+path = "nes-test-roms/instr_test-v5/rom_singles/13-rts.nes"
+check = "blargg"
+
+[[rom]]
+path = "nes-test-roms/instr_test-v5/rom_singles/14-rti.nes"
+check = "blargg"
+
+[[rom]]
+path = "nes-test-roms/instr_test-v5/rom_singles/15-brk.nes"
+check = "blargg"
+
+[[rom]]
+path = "nes-test-roms/instr_test-v5/rom_singles/16-special.nes"
+check = "blargg"
+
+[[rom]]
+path = "nes-test-roms/instr_test-v5/all_instrs.nes"
+check = "blargg"
+skip = "needs MMC1 (M5)"
+
+[[rom]]
+path = "nes-test-roms/instr_timing/rom_singles/1-instr_timing.nes"
+check = "blargg"
+skip = "needs the APU length counter (M4)"
+
+[[rom]]
+path = "nes-test-roms/instr_timing/rom_singles/2-branch_timing.nes"
+check = "blargg"
+skip = "needs the APU length counter (M4)"

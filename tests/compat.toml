@@ -1,0 +1,6 @@
+# Commercial ROM goldens. Paths are relative to the repo root (Games/ is gitignored); entries
+# skip when the ROM is absent or the golden is not pinned yet.
+
+[defaults]
+hash = "xxh3-64"
+frames = 600

@@ -1,0 +1,17 @@
+[package]
+name = "nes-frontend"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Crabapple, the desktop player for nes-core. Until M3 (the fruit-basket UI crates) it runs headless only."
+
+[[bin]]
+name = "crabapple"
+path = "src/main.rs"
+
+[dependencies]
+nes-core = { path = "../nes-core", features = ["savestate"] }
+nes-test = { path = "../nes-test" }
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
