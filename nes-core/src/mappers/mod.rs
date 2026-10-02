@@ -11,7 +11,9 @@
 //! - Mappers are built from the header's mapper and submapper numbers only (`build`).
 
 mod board;
+mod mmc1;
 mod nrom;
+mod simple;
 
 pub use board::Board;
 
@@ -46,6 +48,12 @@ pub fn build(cart: Cartridge) -> Result<Box<dyn Mapper>, CoreError> {
     let board = Board::new(cart);
     Ok(match id {
         0 => Box::new(nrom::Nrom::new(board)),
+        1 => Box::new(mmc1::Mmc1::new(board)),
+        2 => Box::new(simple::Simple::new(board, simple::Kind::UxRom)),
+        3 => Box::new(simple::Simple::new(board, simple::Kind::CnRom)),
+        7 => Box::new(simple::Simple::new(board, simple::Kind::AxRom)),
+        11 => Box::new(simple::Simple::new(board, simple::Kind::ColorDreams)),
+        66 => Box::new(simple::Simple::new(board, simple::Kind::GxRom)),
         _ => return Err(CoreError::UnsupportedMapper(id)),
     })
 }

@@ -58,6 +58,7 @@ pub struct Ppu {
     region: Region,
     /// $2002 was read one dot before VBL would set: don't set it this frame.
     suppress_vbl: bool,
+    skip_latch: bool,
 
     // Background pipeline.
     nt_latch: u8,
@@ -133,6 +134,7 @@ impl Ppu {
             vbl_line,
             region,
             suppress_vbl: false,
+            skip_latch: false,
             nt_latch: 0,
             at_latch: 0,
             bg_lo: 0,
@@ -442,10 +444,15 @@ impl Ppu {
             self.update_nmi();
         }
 
+        if pre && dot == 338 {
+            self.skip_latch = render;
+        }
+
         // Advance.
         self.dot += 1;
-        // NTSC: with rendering on, odd frames skip the last dot of the pre-render line.
-        if pre && self.dot == 340 && self.odd && render && self.region == Region::Ntsc {
+        // NTSC: with rendering on, odd frames skip the last dot of the pre-render line. Whether
+        // rendering is on is sampled one dot early (ppu_vbl_nmi 10-even_odd_timing).
+        if pre && self.dot == 340 && self.odd && self.skip_latch && self.region == Region::Ntsc {
             self.dot = 341;
         }
         if self.dot > 340 {

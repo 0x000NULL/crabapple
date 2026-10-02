@@ -135,6 +135,10 @@ pub fn run_and_check(nes: &mut Nes, frames: u32, script: &InputScript, check: Ch
     }
     let result = match check {
         Check::None | Check::Nestest => CheckResult::NotChecked,
+        Check::BlarggOld => match nes.peek(0x00F8) {
+            1 => CheckResult::Pass("$F8 = 1".into()),
+            c => CheckResult::Fail(format!("result code {c} ($F8) after {ran} frames")),
+        },
         Check::Auto | Check::Blargg => match (blargg_status(nes), done_at) {
             (Some(0), Some(_)) => {
                 let text = blargg_text(nes);

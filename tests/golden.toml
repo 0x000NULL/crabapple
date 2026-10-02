@@ -78,7 +78,12 @@ check = "blargg"
 [[rom]]
 path = "nes-test-roms/instr_test-v5/all_instrs.nes"
 check = "blargg"
-skip = "needs MMC1 (M5)"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/instr_test-v5/official_only.nes"
+check = "blargg"
+frames = 3000
 
 [[rom]]
 path = "nes-test-roms/instr_timing/rom_singles/1-instr_timing.nes"
@@ -89,3 +94,232 @@ skip = "needs the APU length counter (M4)"
 path = "nes-test-roms/instr_timing/rom_singles/2-branch_timing.nes"
 check = "blargg"
 skip = "needs the APU length counter (M4)"
+
+# ---- CPU: misc ----
+
+[[rom]]
+path = "nes-test-roms/instr_misc/rom_singles/01-abs_x_wrap.nes"
+check = "blargg"
+
+[[rom]]
+path = "nes-test-roms/instr_misc/rom_singles/02-branch_wrap.nes"
+check = "blargg"
+
+[[rom]]
+path = "nes-test-roms/instr_misc/rom_singles/03-dummy_reads.nes"
+check = "blargg"
+
+[[rom]]
+path = "nes-test-roms/instr_misc/rom_singles/04-dummy_reads_apu.nes"
+check = "blargg"
+skip = "needs the APU (M4)"
+
+[[rom]]
+path = "nes-test-roms/cpu_dummy_writes/cpu_dummy_writes_oam.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/cpu_dummy_writes/cpu_dummy_writes_ppumem.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/cpu_exec_space/test_cpu_exec_space_apu.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/cpu_exec_space/test_cpu_exec_space_ppuio.nes"
+check = "blargg"
+frames = 3000
+
+# ---- M2: PPU ----
+
+[[rom]]
+path = "nes-test-roms/ppu_vbl_nmi/rom_singles/01-vbl_basics.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/ppu_vbl_nmi/rom_singles/02-vbl_set_time.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/ppu_vbl_nmi/rom_singles/03-vbl_clear_time.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/ppu_vbl_nmi/rom_singles/04-nmi_control.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/ppu_vbl_nmi/rom_singles/05-nmi_timing.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/ppu_vbl_nmi/rom_singles/06-suppression.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/ppu_vbl_nmi/rom_singles/07-nmi_on_timing.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/ppu_vbl_nmi/rom_singles/08-nmi_off_timing.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/ppu_vbl_nmi/rom_singles/09-even_odd_frames.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/ppu_vbl_nmi/rom_singles/10-even_odd_timing.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/ppu_vbl_nmi/ppu_vbl_nmi.nes"
+check = "blargg"
+frames = 4000
+
+[[rom]]
+path = "nes-test-roms/ppu_read_buffer/test_ppu_read_buffer.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/ppu_open_bus/ppu_open_bus.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/oam_read/oam_read.nes"
+check = "blargg"
+
+[[rom]]
+path = "nes-test-roms/oam_stress/oam_stress.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/sprite_hit_tests_2005.10.05/01.basics.nes"
+check = "blargg-old"
+frames = 300
+
+[[rom]]
+path = "nes-test-roms/sprite_hit_tests_2005.10.05/02.alignment.nes"
+check = "blargg-old"
+frames = 300
+
+[[rom]]
+path = "nes-test-roms/sprite_hit_tests_2005.10.05/03.corners.nes"
+check = "blargg-old"
+frames = 300
+
+[[rom]]
+path = "nes-test-roms/sprite_hit_tests_2005.10.05/04.flip.nes"
+check = "blargg-old"
+frames = 300
+
+[[rom]]
+path = "nes-test-roms/sprite_hit_tests_2005.10.05/05.left_clip.nes"
+check = "blargg-old"
+frames = 300
+
+[[rom]]
+path = "nes-test-roms/sprite_hit_tests_2005.10.05/06.right_edge.nes"
+check = "blargg-old"
+frames = 300
+
+[[rom]]
+path = "nes-test-roms/sprite_hit_tests_2005.10.05/07.screen_bottom.nes"
+check = "blargg-old"
+frames = 300
+
+[[rom]]
+path = "nes-test-roms/sprite_hit_tests_2005.10.05/08.double_height.nes"
+check = "blargg-old"
+frames = 300
+
+[[rom]]
+path = "nes-test-roms/sprite_hit_tests_2005.10.05/09.timing_basics.nes"
+check = "blargg-old"
+frames = 300
+
+[[rom]]
+path = "nes-test-roms/sprite_hit_tests_2005.10.05/10.timing_order.nes"
+check = "blargg-old"
+frames = 300
+
+[[rom]]
+path = "nes-test-roms/sprite_hit_tests_2005.10.05/11.edge_timing.nes"
+check = "blargg-old"
+frames = 300
+
+[[rom]]
+path = "nes-test-roms/sprite_overflow_tests/1.Basics.nes"
+check = "blargg-old"
+frames = 300
+
+[[rom]]
+path = "nes-test-roms/sprite_overflow_tests/2.Details.nes"
+check = "blargg-old"
+frames = 300
+
+[[rom]]
+path = "nes-test-roms/sprite_overflow_tests/3.Timing.nes"
+check = "blargg-old"
+frames = 300
+
+[[rom]]
+path = "nes-test-roms/sprite_overflow_tests/4.Obscure.nes"
+check = "blargg-old"
+frames = 300
+
+[[rom]]
+path = "nes-test-roms/sprite_overflow_tests/5.Emulator.nes"
+check = "blargg-old"
+frames = 300
+
+[[rom]]
+path = "nes-test-roms/blargg_ppu_tests_2005.09.15b/palette_ram.nes"
+check = "none"
+frames = 300
+golden = "8493a81f8732367e"
+note = "screen-only result: $01 on screen, reviewed"
+
+[[rom]]
+path = "nes-test-roms/blargg_ppu_tests_2005.09.15b/sprite_ram.nes"
+check = "none"
+frames = 300
+golden = "8493a81f8732367e"
+note = "screen-only result: $01 on screen, reviewed"
+
+[[rom]]
+path = "nes-test-roms/blargg_ppu_tests_2005.09.15b/vbl_clear_time.nes"
+check = "none"
+frames = 300
+golden = "8493a81f8732367e"
+note = "screen-only result: $01 on screen, reviewed"
+
+[[rom]]
+path = "nes-test-roms/blargg_ppu_tests_2005.09.15b/vram_access.nes"
+check = "none"
+frames = 300
+golden = "8493a81f8732367e"
+note = "screen-only result: $01 on screen, reviewed"
+
+[[rom]]
+path = "nes-test-roms/blargg_ppu_tests_2005.09.15b/power_up_palette.nes"
+check = "none"
+frames = 300
+skip = "console-specific power-up palette (see COMPAT.md)"

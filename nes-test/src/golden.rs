@@ -7,7 +7,7 @@
 //!
 //! [[rom]]
 //! path = "nes-test-roms/instr_test-v5/rom_singles/01-basics.nes"  # relative to NES_TESTS_DIR (or absolute)
-//! check = "auto"            # auto | blargg | nestest | none (default auto)
+//! check = "auto"            # auto | blargg | blargg-old | nestest | none (default auto)
 //! frames = 900              # upper bound; blargg checks stop as soon as the ROM reports
 //! golden = "3f2a9c1d7e5b8a04"  # optional frame hash after `frames`
 //! input = [{ frame = 4, press = "A" }, { frame = 6, release = "A" }]
@@ -47,6 +47,9 @@ pub enum Check {
     #[default]
     Auto,
     Blargg,
+    /// The 2005-era blargg tests: the result code at $F8 (1 = passed, >= 2 = failure code) after
+    /// `frames`, since they predate the $6000 protocol.
+    BlarggOld,
     Nestest,
     None,
 }
@@ -57,9 +60,10 @@ impl std::str::FromStr for Check {
         Ok(match s {
             "auto" => Check::Auto,
             "blargg" => Check::Blargg,
+            "blargg-old" => Check::BlarggOld,
             "nestest" => Check::Nestest,
             "none" => Check::None,
-            _ => return Err(format!("unknown check {s:?} (auto|blargg|nestest|none)")),
+            _ => return Err(format!("unknown check {s:?} (auto|blargg|blargg-old|nestest|none)")),
         })
     }
 }
@@ -124,6 +128,7 @@ pub fn stanza(path: &str, check: Check, frames: u32, hash: u64) -> String {
     let check_s = match check {
         Check::Auto => String::new(),
         Check::Blargg => "check = \"blargg\"\n".into(),
+        Check::BlarggOld => "check = \"blargg-old\"\n".into(),
         Check::Nestest => "check = \"nestest\"\n".into(),
         Check::None => "check = \"none\"\n".into(),
     };

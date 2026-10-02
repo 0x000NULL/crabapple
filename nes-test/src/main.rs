@@ -18,7 +18,7 @@ struct Args {
     /// Frames to run (an upper bound for blargg-protocol ROMs)
     #[arg(long, default_value_t = 600)]
     frames: u32,
-    /// auto | blargg | nestest | none
+    /// auto | blargg | blargg-old | nestest | none
     #[arg(long, default_value = "auto")]
     check: Check,
     /// Expected frame hash (hex)
