@@ -19,6 +19,7 @@ mod mmc1;
 mod mmc2;
 mod mmc3;
 mod mmc5;
+mod more;
 mod n163;
 mod nrom;
 mod simple;
@@ -87,6 +88,9 @@ pub fn build(cart: Cartridge) -> Result<Box<dyn Mapper>, CoreError> {
         66 => Box::new(simple::Simple::new(board, simple::Kind::GxRom)),
         34 | 71 | 79 | 87 | 140 | 146 | 180 => Box::new(discrete::Discrete::new(board, id)),
         16 | 153 | 159 => Box::new(bandai::Bandai::new(board, id)),
+        13 | 18 | 32 | 33 | 48 | 65 | 67 | 68 | 70 | 72 | 75 | 76 | 77 | 78 | 80 | 82 | 88 | 89 | 92 | 93 | 95 | 152 | 154 | 184 | 185 | 210 => {
+            Box::new(more::More::new(board, id))
+        }
         _ => return Err(CoreError::UnsupportedMapper(id)),
     })
 }

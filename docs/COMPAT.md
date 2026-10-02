@@ -69,6 +69,7 @@ reports only on screen: the frame was reviewed and its hash pinned.
 | 21, 22, 23, 25 | VRC2, VRC4 | unit tests | iNES 1.0 ORs both address-line candidates |
 | 24, 26 | VRC6a/b | unit tests | pulses + saw |
 | 16, 153, 159 | Bandai FCG / LZ93D50 (24C02 / SRAM / 24C01) | EEPROM unit tests; 18 of 19 library games boot | Famicom Jump II (153) jumps into empty SRAM at $7E6A and BRK-loops: a pointer read through the PRG outer bank is suspect (the outer bank is taken from the last-written $0-$3 register) |
+| 13, 18, 32, 33, 48, 65, 67, 68, 70, 72, 75, 76, 77, 78, 80, 82, 88, 89, 92, 93, 95, 152, 154, 184, 185, 210 | the long tail (`mappers/more.rs`: Jaleco, Taito, Irem, Sunsoft 1-4, VRC1, Namco 108/175/340 variants, CPROM, discrete) | library sweep | 100+ library titles boot. Known failures: Bird Week (185) blank (its protection check expects $0C after a $D0 write, which neither the submapper-7 rule nor the wiki's 'first two $2007 reads disabled' fallback (used for all 185 games) produces). Devil Man (154) grey. Nantettatte!! Baseball sub-cartridge sets (68) need the sub-cartridge |
 | 69 | FME-7 / 5B | unit tests | 5B PSG with log volume |
 | 85 | VRC7 | unit tests | **FM audio is an approximate model** (float sines, dB envelopes), not bit-exact; the patch table is the wiki's hardware dump |
 
