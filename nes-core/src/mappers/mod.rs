@@ -12,6 +12,7 @@
 //! - Mappers are built from the header's mapper and submapper numbers only (`build`).
 
 mod board;
+mod fme7;
 mod mmc1;
 mod mmc2;
 mod mmc3;
@@ -71,6 +72,7 @@ pub fn build(cart: Cartridge) -> Result<Box<dyn Mapper>, CoreError> {
         11 => Box::new(simple::Simple::new(board, simple::Kind::ColorDreams)),
         24 => Box::new(vrc6::Vrc6::new(board, false)),
         26 => Box::new(vrc6::Vrc6::new(board, true)),
+        69 => Box::new(fme7::Fme7::new(board)),
         66 => Box::new(simple::Simple::new(board, simple::Kind::GxRom)),
         _ => return Err(CoreError::UnsupportedMapper(id)),
     })
