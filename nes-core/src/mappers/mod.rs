@@ -18,6 +18,8 @@ mod mmc3;
 mod mmc5;
 mod nrom;
 mod simple;
+mod vrc6;
+mod vrc_irq;
 
 pub use board::Board;
 
@@ -67,6 +69,8 @@ pub fn build(cart: Cartridge) -> Result<Box<dyn Mapper>, CoreError> {
         9 => Box::new(mmc2::Mmc2::new(board, false)),
         10 => Box::new(mmc2::Mmc2::new(board, true)),
         11 => Box::new(simple::Simple::new(board, simple::Kind::ColorDreams)),
+        24 => Box::new(vrc6::Vrc6::new(board, false)),
+        26 => Box::new(vrc6::Vrc6::new(board, true)),
         66 => Box::new(simple::Simple::new(board, simple::Kind::GxRom)),
         _ => return Err(CoreError::UnsupportedMapper(id)),
     })
