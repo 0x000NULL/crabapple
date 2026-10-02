@@ -143,6 +143,25 @@ None yet.
 
 ## Titles
 
-No commercial ROMs are present yet (`Games/` is empty). The M2/M5/M6 title checks (SMB,
-Donkey Kong, Balloon Fight, Zelda, Mega Man 2-6, Castlevania, Metroid, Battletoads, SMB3,
-Kirby) are pinned in `tests/compat.toml` once the ROMs arrive.
+The 19 milestone titles are pinned in `tests/compat.toml`: each boots into gameplay or its menus,
+with the frame reviewed before pinning. `Games/` is local (1,393 No-Intro sets) and gitignored,
+so CI skips these.
+
+| Title | Board | Checked | State |
+|---|---|---|---|
+| Super Mario Bros. | NROM | 1-1 running and jumping; windowed 60.05 fps, 0 audio underruns; 1-1 audio clean (peak -13 dBFS, no clipping or DC) | OK |
+| Donkey Kong, Balloon Fight | NROM | gameplay | OK |
+| The Legend of Zelda | MMC1 + battery | registers a name; battery RAM survives a power cycle (`tests/battery.rs`) | OK |
+| Mega Man 2 | MMC1 | stage select | OK |
+| Castlevania | UxROM (bus conflicts) | stage 1 gameplay | OK |
+| Metroid | MMC1 | Brinstar gameplay | OK |
+| Battletoads | AxROM | Level 1 gameplay with HUD (the timing canary) | OK |
+| Super Mario Bros. 3 | MMC3 | World 1 map with status bar | OK |
+| Kirby's Adventure | MMC3 | Vegetable Valley with HUD split | OK |
+| Mega Man 3-6 | MMC3 | stage selects | OK |
+| Mike Tyson's Punch-Out!! | MMC2 | in the ring | OK |
+| Castlevania III | MMC5 | block 1-01 gameplay with status bar | OK |
+| Castlevania II, Mega Man, SMB2 | MMC1 / UxROM / MMC3 | status screen / gameplay / player select | OK |
+
+Deeper play-throughs (mid-level status-bar splits in SMB3 and the Mega Man games, Battletoads'
+later levels) are not scripted yet.
