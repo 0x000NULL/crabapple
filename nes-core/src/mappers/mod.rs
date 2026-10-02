@@ -19,6 +19,7 @@ mod mmc3;
 mod mmc5;
 mod nrom;
 mod simple;
+mod vrc24;
 mod vrc6;
 mod vrc_irq;
 
@@ -70,6 +71,7 @@ pub fn build(cart: Cartridge) -> Result<Box<dyn Mapper>, CoreError> {
         9 => Box::new(mmc2::Mmc2::new(board, false)),
         10 => Box::new(mmc2::Mmc2::new(board, true)),
         11 => Box::new(simple::Simple::new(board, simple::Kind::ColorDreams)),
+        21 | 22 | 23 | 25 => Box::new(vrc24::Vrc24::new(board, id)),
         24 => Box::new(vrc6::Vrc6::new(board, false)),
         26 => Box::new(vrc6::Vrc6::new(board, true)),
         69 => Box::new(fme7::Fme7::new(board)),
