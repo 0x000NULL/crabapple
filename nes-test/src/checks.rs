@@ -7,7 +7,7 @@
 
 use crate::golden::{Check, GoldenFile, RomEntry};
 use crate::input_script::InputScript;
-use crate::{audio_active, build_nes, cpu_state_line, fb_hash};
+use crate::{audio_active, cpu_state_line, fb_hash};
 use anyhow::{anyhow, Result};
 use nes_core::{Nes, StopReason};
 use std::path::{Path, PathBuf};
@@ -196,14 +196,18 @@ pub fn run_entry(file: &GoldenFile, e: &RomEntry) -> Result<RunOutcome> {
         let check = if r.mismatch.is_none() && r.result_ok { CheckResult::Pass(r.summary()) } else { CheckResult::Fail(r.summary()) };
         return Ok(RunOutcome { frames: 0, hash: 0, cpu_state: String::new(), check, golden_ok: None, audio_frames: 0, audio_ok: None });
     }
-    let mut nes = match e.submapper {
-        None => build_nes(&path, None)?,
-        Some(sub) => {
-            let mut rom = crate::load_rom(&path)?;
-            crate::force_submapper(&mut rom, sub);
-            Nes::new(&rom, nes_core::Options::default()).map_err(|e| anyhow!("{e}"))?
-        }
+    let region = match e.region.as_deref() {
+        None => None,
+        Some("ntsc") => Some(nes_core::Region::Ntsc),
+        Some("pal") => Some(nes_core::Region::Pal),
+        Some("dendy") => Some(nes_core::Region::Dendy),
+        Some(r) => return Err(anyhow!("unknown region {r:?}")),
     };
+    let mut rom = crate::load_rom(&path)?;
+    if let Some(sub) = e.submapper {
+        crate::force_submapper(&mut rom, sub);
+    }
+    let mut nes = Nes::new(&rom, nes_core::Options { region }).map_err(|e| anyhow!("{e}"))?;
     let mut steps = e.input.clone();
     if let Some(f) = &e.input_file {
         steps.extend(InputScript::load(&crate::repo_root().join(f))?.into_steps());

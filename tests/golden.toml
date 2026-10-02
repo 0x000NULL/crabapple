@@ -604,3 +604,142 @@ check = "none"
 frames = 180
 golden = "6427786455d82c1d"
 note = "CHR bank test menu renders with correct banks"
+
+# ---- M9: PAL (pal_apu_tests, run as PAL) and the 2005 NTSC APU set (screen $01) ----
+
+[[rom]]
+path = "nes-test-roms/pal_apu_tests/01.len_ctr.nes"
+check = "blargg-old"
+frames = 600
+region = "pal"
+
+[[rom]]
+path = "nes-test-roms/pal_apu_tests/02.len_table.nes"
+check = "blargg-old"
+frames = 600
+region = "pal"
+
+[[rom]]
+path = "nes-test-roms/pal_apu_tests/03.irq_flag.nes"
+check = "blargg-old"
+frames = 600
+region = "pal"
+
+[[rom]]
+path = "nes-test-roms/pal_apu_tests/04.clock_jitter.nes"
+check = "blargg-old"
+frames = 600
+region = "pal"
+
+[[rom]]
+path = "nes-test-roms/pal_apu_tests/05.len_timing_mode0.nes"
+check = "blargg-old"
+frames = 600
+region = "pal"
+
+[[rom]]
+path = "nes-test-roms/pal_apu_tests/06.len_timing_mode1.nes"
+check = "blargg-old"
+frames = 600
+region = "pal"
+
+[[rom]]
+path = "nes-test-roms/pal_apu_tests/07.irq_flag_timing.nes"
+check = "blargg-old"
+frames = 600
+region = "pal"
+
+[[rom]]
+path = "nes-test-roms/pal_apu_tests/08.irq_timing.nes"
+check = "blargg-old"
+frames = 600
+region = "pal"
+
+[[rom]]
+path = "nes-test-roms/pal_apu_tests/10.len_halt_timing.nes"
+check = "blargg-old"
+frames = 600
+region = "pal"
+
+[[rom]]
+path = "nes-test-roms/pal_apu_tests/11.len_reload_timing.nes"
+check = "blargg-old"
+frames = 600
+region = "pal"
+
+[[rom]]
+path = "nes-test-roms/blargg_apu_2005.07.30/01.len_ctr.nes"
+check = "none"
+frames = 600
+golden = "8493a81f8732367e"
+note = "screen result $01 (pass), same frame as the reviewed blargg_ppu_tests screens"
+
+[[rom]]
+path = "nes-test-roms/blargg_apu_2005.07.30/02.len_table.nes"
+check = "none"
+frames = 600
+golden = "8493a81f8732367e"
+note = "screen result $01 (pass), same frame as the reviewed blargg_ppu_tests screens"
+
+[[rom]]
+path = "nes-test-roms/blargg_apu_2005.07.30/03.irq_flag.nes"
+check = "none"
+frames = 600
+golden = "8493a81f8732367e"
+note = "screen result $01 (pass), same frame as the reviewed blargg_ppu_tests screens"
+
+[[rom]]
+path = "nes-test-roms/blargg_apu_2005.07.30/04.clock_jitter.nes"
+check = "none"
+frames = 600
+golden = "8493a81f8732367e"
+note = "screen result $01 (pass), same frame as the reviewed blargg_ppu_tests screens"
+
+[[rom]]
+path = "nes-test-roms/blargg_apu_2005.07.30/05.len_timing_mode0.nes"
+check = "none"
+frames = 600
+golden = "8493a81f8732367e"
+note = "screen result $01 (pass), same frame as the reviewed blargg_ppu_tests screens"
+
+[[rom]]
+path = "nes-test-roms/blargg_apu_2005.07.30/06.len_timing_mode1.nes"
+check = "none"
+frames = 600
+golden = "8493a81f8732367e"
+note = "screen result $01 (pass), same frame as the reviewed blargg_ppu_tests screens"
+
+[[rom]]
+path = "nes-test-roms/blargg_apu_2005.07.30/07.irq_flag_timing.nes"
+check = "none"
+frames = 600
+golden = "8493a81f8732367e"
+note = "screen result $01 (pass), same frame as the reviewed blargg_ppu_tests screens"
+
+[[rom]]
+path = "nes-test-roms/blargg_apu_2005.07.30/08.irq_timing.nes"
+check = "none"
+frames = 600
+golden = "8493a81f8732367e"
+note = "screen result $01 (pass), same frame as the reviewed blargg_ppu_tests screens"
+
+[[rom]]
+path = "nes-test-roms/blargg_apu_2005.07.30/09.reset_timing.nes"
+check = "none"
+frames = 600
+golden = "8493a81f8732367e"
+note = "screen result $01 (pass), same frame as the reviewed blargg_ppu_tests screens"
+
+[[rom]]
+path = "nes-test-roms/blargg_apu_2005.07.30/10.len_halt_timing.nes"
+check = "none"
+frames = 600
+golden = "8493a81f8732367e"
+note = "screen result $01 (pass), same frame as the reviewed blargg_ppu_tests screens"
+
+[[rom]]
+path = "nes-test-roms/blargg_apu_2005.07.30/11.len_reload_timing.nes"
+check = "none"
+frames = 600
+golden = "8493a81f8732367e"
+note = "screen result $01 (pass), same frame as the reviewed blargg_ppu_tests screens"

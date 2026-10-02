@@ -13,6 +13,7 @@
 //! input = [{ frame = 4, press = "A" }, { frame = 6, release = "A" }]
 //! expect = "Passed"         # optional substring of the blargg text
 //! submapper = 4            # optional: run as NES 2.0 with this submapper
+//! region = "pal"           # optional: force ntsc | pal | dendy
 //! skip = "reason"
 //! note = "free text"
 //! ```
@@ -107,6 +108,9 @@ pub struct RomEntry {
     /// board revisions an iNES 1.0 test ROM cannot select (e.g. MMC3 rev A = 4).
     #[serde(default)]
     pub submapper: Option<u8>,
+    /// Force the console region: "ntsc", "pal" or "dendy" (default: from the header).
+    #[serde(default)]
+    pub region: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, Default)]
