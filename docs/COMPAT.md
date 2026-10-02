@@ -44,6 +44,17 @@ reports only on screen: the frame was reviewed and its hash pinned.
 | dmc_dma_during_read4: double_2007_read | PASS | screen: CRC 85CFD627, one of the four documented results |
 | sprdma_and_dmc_dma, _512 | FAIL | Reports 528 / 526 clocks. The ROM ships without its expected table, so the overlap rules of DMC DMA during OAM DMA need the nesdev DMA page re-checked (M7). |
 
+## Mappers
+
+| Test | Result | Notes |
+|---|---|---|
+| mmc3_test_2 1-5 | PASS | MMC3 rev B/C (the default) |
+| mmc3_test_2 6-MMC3_alt | PASS | run as NES 2.0 submapper 4 (MMC3A); rev A fails 5-MMC3 by design |
+| mmc3_test 1-5 | PASS | |
+| mmc3_test 6-MMC6 | skipped | MMC6 (submapper 1) not implemented |
+| mmc3_irq_tests 1-4, 6 (rev B) | PASS | result code at $F8 |
+| mmc3_irq_tests 5 (rev A) | PASS | submapper 4 |
+
 ## Hardware behaviours pinned by these tests
 
 - **/IRQ from the APU reaches the CPU one cycle after the flag changes.** The frame and DMC
@@ -55,6 +66,10 @@ reports only on screen: the frame was reviewed and its hash pinned.
   (cpu_interrupts_v2 4, sprdma sync).
 - **Back-to-back reads of $4016/$4017 clock the pad once.** The pad is clocked by /OE, which
   stays low across consecutive cycles (dma_4016_read).
+- **MMC3's A12 filter needs A12 low for 4+ CPU cycles.** With BG at $1000, the 9-dot dip from
+  dot 337 to the next line's dot 5 must not clock the counter (mmc3_test_2 4-scanline_timing).
+  Sprite pattern fetches drive their address on the first dot of each pair (261/263 in each
+  slot).
 - **The $2007 read-buffer refill lands 4 dots after the read**, from the address on the bus at
   that time, so a second read in the next CPU cycle returns the stale buffer (double_2007_read).
 

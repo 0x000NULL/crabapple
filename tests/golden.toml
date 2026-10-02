@@ -491,3 +491,100 @@ path = "nes-test-roms/sprdma_and_dmc_dma/sprdma_and_dmc_dma_512.nes"
 check = "blargg"
 frames = 3000
 skip = "M7: DMC/OAM DMA overlap cycle counts (see COMPAT.md)"
+
+# ---- M6: MMC3 ----
+
+[[rom]]
+path = "nes-test-roms/mmc3_test_2/rom_singles/1-clocking.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/mmc3_test_2/rom_singles/2-details.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/mmc3_test_2/rom_singles/3-A12_clocking.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/mmc3_test_2/rom_singles/4-scanline_timing.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/mmc3_test_2/rom_singles/5-MMC3.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/mmc3_test_2/rom_singles/6-MMC3_alt.nes"
+check = "blargg"
+frames = 3000
+submapper = 4
+note = "MMC3A behaviour, selected as NES 2.0 submapper 4"
+
+[[rom]]
+path = "nes-test-roms/mmc3_test/1-clocking.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/mmc3_test/2-details.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/mmc3_test/3-A12_clocking.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/mmc3_test/4-scanline_timing.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/mmc3_test/5-MMC3.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/mmc3_test/6-MMC6.nes"
+check = "blargg"
+frames = 3000
+skip = "MMC6 (submapper 1) not implemented yet"
+
+[[rom]]
+path = "nes-test-roms/mmc3_irq_tests/1.Clocking.nes"
+check = "blargg-old"
+frames = 600
+
+[[rom]]
+path = "nes-test-roms/mmc3_irq_tests/2.Details.nes"
+check = "blargg-old"
+frames = 600
+
+[[rom]]
+path = "nes-test-roms/mmc3_irq_tests/3.A12_clocking.nes"
+check = "blargg-old"
+frames = 600
+
+[[rom]]
+path = "nes-test-roms/mmc3_irq_tests/4.Scanline_timing.nes"
+check = "blargg-old"
+frames = 600
+
+[[rom]]
+path = "nes-test-roms/mmc3_irq_tests/6.MMC3_rev_B.nes"
+check = "blargg-old"
+frames = 600
+
+[[rom]]
+path = "nes-test-roms/mmc3_irq_tests/5.MMC3_rev_A.nes"
+check = "blargg-old"
+frames = 600
+submapper = 4
+note = "MMC3A, selected as NES 2.0 submapper 4"

@@ -643,7 +643,9 @@ impl Ppu {
         self.eval_addr = next;
     }
 
-    /// Dots 257-320: eight 8-dot slots fetching each sprite's pattern for the next line.
+    /// Dots 257-320: eight 8-dot slots fetching each sprite's pattern for the next line. Each fetch
+    /// drives its address on the first dot of its pair (257/259 garbage nametable, 261 pattern low,
+    /// 263 pattern high), which is when MMC3 sees A12 rise.
     fn sprite_fetch(&mut self, mapper: &mut dyn Mapper, dot: u32) {
         let i = ((dot - 257) / 8) as usize;
         let phase = (dot - 257) % 8;
@@ -656,13 +658,13 @@ impl Ppu {
         let attr = self.sec_oam[i * 4 + 2];
         let x = self.sec_oam[i * 4 + 3];
         match phase {
-            1 => {
+            0 => {
                 mapper.ppu_read(0x2000 | (self.v & 0x0FFF), &mut self.ciram);
             }
-            3 => {
+            2 => {
                 mapper.ppu_read(0x2000 | (self.v & 0x0FFF), &mut self.ciram);
             }
-            5 | 7 => {
+            4 | 6 => {
                 let h = self.sprite_h() as u16;
                 let mut row = (self.scanline as u16).wrapping_sub(y as u16) & (h - 1);
                 if attr & 0x80 != 0 {
@@ -675,7 +677,7 @@ impl Ppu {
                 } else {
                     let table = if self.ctrl & 0x08 != 0 { 0x1000 } else { 0 };
                     table | (tile as u16) << 4 | (row & 7)
-                } + if phase == 7 { 8 } else { 0 };
+                } + if phase == 6 { 8 } else { 0 };
                 let mut b = mapper.ppu_read(addr, &mut self.ciram);
                 if (i as u8) >= self.spr_count {
                     b = 0; // empty slot: the fetch happens, the unit stays transparent
@@ -683,7 +685,7 @@ impl Ppu {
                 if attr & 0x40 != 0 {
                     b = b.reverse_bits();
                 }
-                if phase == 5 {
+                if phase == 4 {
                     self.spr_lo[i] = b;
                 } else {
                     self.spr_hi[i] = b;

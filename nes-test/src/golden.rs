@@ -12,6 +12,7 @@
 //! golden = "3f2a9c1d7e5b8a04"  # optional frame hash after `frames`
 //! input = [{ frame = 4, press = "A" }, { frame = 6, release = "A" }]
 //! expect = "Passed"         # optional substring of the blargg text
+//! submapper = 4            # optional: run as NES 2.0 with this submapper
 //! skip = "reason"
 //! note = "free text"
 //! ```
@@ -102,6 +103,10 @@ pub struct RomEntry {
     pub skip: Option<String>,
     #[serde(default)]
     pub note: Option<String>,
+    /// Run the ROM as NES 2.0 with this submapper (the header is rewritten in memory), to test
+    /// board revisions an iNES 1.0 test ROM cannot select (e.g. MMC3 rev A = 4).
+    #[serde(default)]
+    pub submapper: Option<u8>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, Default)]

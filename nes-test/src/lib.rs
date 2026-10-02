@@ -39,6 +39,20 @@ pub fn build_nes(rom_path: &Path, region: Option<Region>) -> Result<Nes> {
     Nes::new(&rom, Options { region }).map_err(|e| anyhow!("{e}"))
 }
 
+/// Rewrite an iNES 1.0 header in place as NES 2.0 with `submapper` (keeping the mapper number).
+pub fn force_submapper(rom: &mut [u8], submapper: u8) {
+    if rom.len() >= 16 {
+        let mapper = (rom[6] >> 4) as u16 | (rom[7] & 0xF0) as u16;
+        rom[7] = (rom[7] & 0xF3) | 0x08;
+        rom[8] = submapper << 4 | ((mapper >> 8) as u8 & 0x0F);
+        rom[9] = 0;
+        // PRG-RAM: 8 KiB (64 << 7) volatile, so blargg ROMs keep their $6000 status.
+        rom[10] = 0x07;
+        rom[11] = if rom[5] == 0 { 0x07 } else { 0 };
+        rom[12..16].fill(0);
+    }
+}
+
 /// xxh3-64 of the frame buffer as little-endian u16s.
 pub fn fb_hash(fb: &[u16]) -> u64 {
     let mut bytes = Vec::with_capacity(fb.len() * 2);
