@@ -22,6 +22,7 @@ mod nrom;
 mod simple;
 mod vrc24;
 mod vrc6;
+mod vrc7;
 mod vrc_irq;
 
 pub use board::Board;
@@ -77,6 +78,7 @@ pub fn build(cart: Cartridge) -> Result<Box<dyn Mapper>, CoreError> {
         24 => Box::new(vrc6::Vrc6::new(board, false)),
         26 => Box::new(vrc6::Vrc6::new(board, true)),
         69 => Box::new(fme7::Fme7::new(board)),
+        85 => Box::new(vrc7::Vrc7::new(board)),
         66 => Box::new(simple::Simple::new(board, simple::Kind::GxRom)),
         _ => return Err(CoreError::UnsupportedMapper(id)),
     })

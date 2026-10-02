@@ -55,6 +55,22 @@ reports only on screen: the frame was reviewed and its hash pinned.
 | mmc3_irq_tests 1-4, 6 (rev B) | PASS | result code at $F8 |
 | mmc3_irq_tests 5 (rev A) | PASS | submapper 4 |
 
+## Boards (M8)
+
+| Mapper | Board | Coverage | Notes |
+|---|---|---|---|
+| 0, 1, 2, 3, 7, 11, 66 | NROM, MMC1, UxROM, CNROM, AxROM, Color Dreams, GxROM | test ROMs | bus conflicts on 2/3/7 only with NES 2.0 submapper 2 |
+| 4 | MMC3 (rev B/C; rev A = submapper 4) | mmc3_test_2, mmc3_irq_tests | MMC6 not implemented |
+| 5 | MMC5 | unit tests + mmc5exram / mmc5test_v2 screens | vertical split and PCM read mode not implemented |
+| 9, 10 | MMC2, MMC4 | unit tests | |
+| 19 | Namco 163 | unit tests | 8-channel wavetable audio, mixed as the average of active channels |
+| 21, 22, 23, 25 | VRC2, VRC4 | unit tests | iNES 1.0 ORs both address-line candidates |
+| 24, 26 | VRC6a/b | unit tests | pulses + saw |
+| 69 | FME-7 / 5B | unit tests | 5B PSG with log volume |
+| 85 | VRC7 | unit tests | **FM audio is an approximate model** (float sines, dB envelopes), not bit-exact; the patch table is the wiki's hardware dump |
+
+No commercial ROMs are present, so none of these boards has been checked against a game yet.
+
 ## AccuracyCoin
 
 **126 / 144** (the five DRAW entries print power-on state and aren't counted). Guarded by
