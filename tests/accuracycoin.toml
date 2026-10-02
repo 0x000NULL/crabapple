@@ -1,0 +1,135 @@
+# AccuracyCoin known failures. nes-test/tests/accuracycoin.rs fails on any other failure, and on
+# a listed test that passes. Every entry states its cause (mirrored in docs/COMPAT.md).
+
+# The five "DRAW" entries only print information (power-on state) and never set a result.
+draw = ["PPU Reset Flag", "CPU RAM", "CPU Registers", "PPU RAM", "Palette RAM"]
+
+[[fail]]
+name = "Interrupt flag latency"
+code = 14
+cause = "not implemented yet"
+
+[[fail]]
+name = "DMA + $2002 Read"
+code = 2
+cause = "not implemented yet"
+
+[[fail]]
+name = "DMC DMA Bus Conflicts"
+code = 2
+cause = "not implemented yet"
+
+[[fail]]
+name = "DMC DMA + OAM DMA"
+code = 2
+cause = "not implemented: Compare results with answer key"
+
+[[fail]]
+name = "Explicit DMA Abort"
+code = 2
+cause = "not implemented: Compare results with answer key"
+
+[[fail]]
+name = "Implicit DMA Abort"
+code = 2
+cause = "not implemented: Compare results with answer key"
+
+[[fail]]
+name = "Frame Counter IRQ"
+code = 7
+cause = "not implemented yet"
+
+[[fail]]
+name = "Delta Modulation Channel"
+code = 21
+cause = "not implemented yet"
+
+[[fail]]
+name = "APU Register Activation"
+code = 4
+cause = "not implemented: Can the DMA read from the APU registers when the CPU is not executing out of page $40?"
+
+[[fail]]
+name = "Controller Strobing"
+code = 4
+cause = "not implemented: Do controller strobes only happen when the CPU transitions from a get cycle to a put cycle? (continued)"
+
+[[fail]]
+name = "Controller Clocking"
+code = 5
+cause = "not implemented: The double-read will always read the same value as the first read. (on a NES / AV Famicom)"
+
+[[fail]]
+name = "Internal Data Bus"
+code = 2
+cause = "not implemented: Verify that the External Data Bus can not change the Internal Data Bus."
+
+[[fail]]
+name = "$2002 flag timing"
+code = 1
+cause = "not implemented: Verify the timing in which the sprite zero and sprite overflow flags are cleared."
+
+[[fail]]
+name = "OAM Corruption"
+code = 2
+cause = "not implemented: Disabling rendering in the middle of a visible scanline can cause OAM Corruption"
+
+[[fail]]
+name = "Address $2004 behavior"
+code = 9
+cause = "not implemented: Reads from $2004 during PPU cycle 256 to 320 of a visible scanline (with rendering enabled) reads $FF again."
+
+[[fail]]
+name = "$2004 Stress Test"
+code = 2
+cause = "not implemented: Reads from $2004 return the OAM Buffer. Let's verify the OAM Buffer is correct on every ppu cycle of a scanline"
+
+[[fail]]
+name = "$2007 Stress Test"
+code = 2
+cause = "not implemented: What data goes into the PPU Read Buffer if we read from $2007 in the middle of a visible scanline?"
+
+[[fail]]
+name = "RMW $2007 Extra Write"
+code = 0
+cause = "not run in the run-all pass"
+
+[[fail]]
+name = "Stale BG Shift Registers"
+code = 3
+cause = "not implemented: The background shift registers are not clocked when rendering is disabled, so when re-enabled, the old data is drawn"
+
+[[fail]]
+name = "BG Serial In"
+code = 2
+cause = "not implemented: Can we make a sprite zero hit occur on an empty nametable by preventing the BG shift registers from loading pattern data?"
+
+[[fail]]
+name = "ALE + Read"
+code = 2
+cause = "not implemented: Can a well-timed LDA $2007 corrupt a background's low-bit plane fetch?"
+
+[[fail]]
+name = "Hybrid Addresses"
+code = 2
+cause = "not implemented: Can a well-timed STA $2006 corrupt a nametable fetch?"
+
+[[fail]]
+name = "Sprites On Scanline 0"
+code = 2
+cause = "not implemented: Under specific circumstances, a sprite can be drawn on scanline 0"
+
+[[fail]]
+name = "Stale Sprite Shift Regs"
+code = 3
+cause = "not implemented: Disabling rendering does stop the sprite shifters."
+
+[[fail]]
+name = "Frozen OAM2 Increment"
+code = 2
+cause = "not implemented: Does the 'OAM2 Overflowed' flag prevent the OAM2 Address from incrementing during Sprite Fetch?."
+
+[[fail]]
+name = "Misaligned OAM2 Address"
+code = 3
+cause = "not implemented: Misaligned OAM '+5 behavior' Offset by 1"

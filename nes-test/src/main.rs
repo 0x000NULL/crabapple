@@ -51,6 +51,9 @@ struct Args {
     /// Print a golden.toml stanza for this run
     #[arg(long)]
     record: bool,
+    /// Hex dump of CPU address space at the end, e.g. 0400..04FF
+    #[arg(long)]
+    dump_mem: Option<String>,
 }
 
 fn parse_region(s: &str) -> Result<Region> {
@@ -117,6 +120,20 @@ fn run(a: Args) -> Result<bool> {
         CheckResult::NotChecked => {}
         CheckResult::Pass(m) => println!("check: PASS ({m})"),
         CheckResult::Fail(m) => println!("check: FAIL ({m})"),
+    }
+    if let Some(r) = &a.dump_mem {
+        let (lo, hi) = r.split_once("..").ok_or_else(|| anyhow!("--dump-mem LO..HI"))?;
+        let lo = u16::from_str_radix(lo.trim_start_matches("0x"), 16)?;
+        let hi = u16::from_str_radix(hi.trim_start_matches("0x"), 16)?;
+        let mut a16 = lo & !0xF;
+        while a16 <= hi {
+            let row: Vec<String> = (0..16).map(|i| format!("{:02X}", nes.peek(a16.wrapping_add(i)))).collect();
+            println!("mem {a16:04X}: {}", row.join(" "));
+            match a16.checked_add(16) {
+                Some(n) => a16 = n,
+                None => break,
+            }
+        }
     }
     if a.record {
         print!("{}", stanza(&a.rom.to_string_lossy().replace('\\', "/"), a.check, out.frames, out.hash));

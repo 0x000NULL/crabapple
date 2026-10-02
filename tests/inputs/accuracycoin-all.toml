@@ -1,0 +1,5 @@
+# AccuracyCoin: press Start on the page index to run every test, then show the results table.
+steps = [
+  { frame = 60, press = "START" },
+  { frame = 64, release = "START" },
+]

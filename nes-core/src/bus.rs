@@ -32,6 +32,8 @@ pub struct Bus {
     pub ppu_master: u64,
     pub timing: Timing,
     oam_dma: Option<u8>,
+    /// A DMA ran since the CPU last asked (`CpuBus::take_dma`).
+    dma_ran: bool,
     /// CPU cycle of the last read of $4016 / $4017.
     pad_read_cycle: [u64; 2],
     /// Debug: log writes to $6000-$7FFF? (unused by default)
@@ -53,6 +55,7 @@ impl Bus {
             timing: Timing::for_region(region),
             oam_dma: None,
             pad_read_cycle: [u64::MAX - 1; 2],
+            dma_ran: false,
             region,
         }
     }
@@ -140,6 +143,7 @@ impl Bus {
     /// byte on a get cycle. OAM alternates get (read) and put (write $2004) cycles, 256 times.
     /// A DMC fetch during OAM DMA takes a get cycle from it; OAM then realigns.
     fn run_dma(&mut self, pending_addr: u16) {
+        self.dma_ran = true;
         let mut oam = self.oam_dma.take().map(|p| ((p as u16) << 8, 0u16, None::<u8>));
         // Halt cycle.
         self.cycle_read(pending_addr);
@@ -239,5 +243,9 @@ impl CpuBus for Bus {
     #[inline]
     fn irq_line(&self) -> bool {
         self.apu.irq() || self.mapper.irq()
+    }
+
+    fn take_dma(&mut self) -> bool {
+        std::mem::take(&mut self.dma_ran)
     }
 }

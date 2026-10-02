@@ -46,6 +46,10 @@ pub trait CpuBus {
     fn irq_line(&self) -> bool {
         false
     }
+    /// A DMA stalled the CPU since the last call (cleared by the call).
+    fn take_dma(&mut self) -> bool {
+        false
+    }
 }
 
 #[derive(Debug, Clone)]

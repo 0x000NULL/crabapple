@@ -232,10 +232,17 @@ impl Cpu {
     }
 
     /// SHA/SHX/SHY/TAS: store `v & (H+1)`, where H is the high byte of the base address. On a page
-    /// cross the high byte of the address is replaced by the stored value.
+    /// cross the high byte of the address is replaced by the stored value. If a DMA stalls the CPU
+    /// on the cycle before the write, H is no longer on the internal bus and the plain register
+    /// value is stored (AccuracyCoin "SH*" error 7).
     fn unstable_store(&mut self, bus: &mut impl CpuBus, base: u16, idx: u8, v: u8) {
         let ea = base.wrapping_add(idx as u16);
+        bus.take_dma();
         self.rd(bus, (base & 0xFF00) | (ea & 0x00FF));
+        if bus.take_dma() {
+            self.wr(bus, ea, v);
+            return;
+        }
         let hi = (base >> 8) as u8;
         let val = v & hi.wrapping_add(1);
         let addr = if (base ^ ea) & 0xFF00 != 0 { (val as u16) << 8 | (ea & 0xFF) } else { ea };
