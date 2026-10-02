@@ -12,6 +12,7 @@
 //! - Mappers are built from the header's mapper and submapper numbers only (`build`).
 
 mod board;
+mod discrete;
 mod fme7;
 mod mmc1;
 mod mmc2;
@@ -67,7 +68,7 @@ pub fn build(cart: Cartridge) -> Result<Box<dyn Mapper>, CoreError> {
         1 => Box::new(mmc1::Mmc1::new(board)),
         2 => Box::new(simple::Simple::new(board, simple::Kind::UxRom)),
         3 => Box::new(simple::Simple::new(board, simple::Kind::CnRom)),
-        4 => Box::new(mmc3::Mmc3::new(board)),
+        4 | 118 | 119 | 206 => Box::new(mmc3::Mmc3::new(board, id)),
         5 => Box::new(mmc5::Mmc5::new(board)),
         7 => Box::new(simple::Simple::new(board, simple::Kind::AxRom)),
         9 => Box::new(mmc2::Mmc2::new(board, false)),
@@ -80,6 +81,7 @@ pub fn build(cart: Cartridge) -> Result<Box<dyn Mapper>, CoreError> {
         69 => Box::new(fme7::Fme7::new(board)),
         85 => Box::new(vrc7::Vrc7::new(board)),
         66 => Box::new(simple::Simple::new(board, simple::Kind::GxRom)),
+        34 | 71 | 79 | 87 | 140 | 146 | 180 => Box::new(discrete::Discrete::new(board, id)),
         _ => return Err(CoreError::UnsupportedMapper(id)),
     })
 }

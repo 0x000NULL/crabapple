@@ -10,12 +10,28 @@
 //! requested; otherwise it decrements. Revision B/C (Sharp, the default) asserts IRQ whenever the
 //! counter is 0 after a clock. Revision A (NES 2.0 submapper 4) asserts it only when the counter
 //! became 0 by decrementing, or by a reload that $C001 requested.
+//!
+//! Variants built on the same core:
+//! - 206 (Namcot 108 / DxROM): only $8000/$8001, with fixed bank modes, no IRQ and fixed
+//!   mirroring.
+//! - 118 (TxSROM): bit 7 of the CHR bank that covers each 1 KiB nametable slot's pattern window
+//!   drives CIRAM A10.
+//! - 119 (TQROM): bit 6 of a CHR bank selects 8 KiB of CHR-RAM instead of ROM.
 
 use super::{Board, Mapper};
 use crate::cart::Mirroring;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Variant {
+    Mmc3,
+    Namco108,
+    TxSrom,
+    TqRom,
+}
+
 pub struct Mmc3 {
     b: Board,
+    variant: Variant,
     select: u8,
     regs: [u8; 8],
     wram_enable: bool,
@@ -33,10 +49,20 @@ pub struct Mmc3 {
 }
 
 impl Mmc3 {
-    pub fn new(b: Board) -> Self {
+    pub fn new(mut b: Board, mapper: u16) -> Self {
+        let variant = match mapper {
+            206 => Variant::Namco108,
+            118 => Variant::TxSrom,
+            119 => Variant::TqRom,
+            _ => Variant::Mmc3,
+        };
+        if variant == Variant::TqRom && b.chr_ram.is_empty() {
+            b.chr_ram = vec![0; 0x2000];
+        }
         let rev_a = b.header.as_ref().map_or(false, |h| h.format == crate::cart::Format::Nes2 && h.submapper == 4);
         Mmc3 {
             b,
+            variant,
             select: 0,
             regs: [0, 2, 4, 5, 6, 7, 0, 1],
             wram_enable: true,
@@ -73,6 +99,21 @@ impl Mmc3 {
             2 | 3 => (self.regs[1] as usize & 0xFE) + (k & 1),
             _ => self.regs[k - 2] as usize,
         }
+    }
+
+    /// CHR byte, honouring TQROM's RAM select.
+    fn chr_get(&self, addr: u16) -> u8 {
+        let bank = self.chr_bank(addr);
+        if self.variant == Variant::TqRom && bank & 0x40 != 0 {
+            self.b.chr_ram[((bank & 7) * 0x400 + (addr as usize & 0x3FF)) % self.b.chr_ram.len()]
+        } else {
+            self.b.chr_bank(0x400, if self.variant == Variant::TqRom { bank & 0x3F } else { bank }, addr)
+        }
+    }
+
+    /// TxSROM: CIRAM page for a nametable address.
+    fn txsrom_page(&self, addr: u16) -> usize {
+        (self.chr_bank(((addr >> 10) & 3) << 10) >> 7) & 1
     }
 
     fn watch_a12(&mut self, addr: u16) {
@@ -115,6 +156,14 @@ impl Mapper for Mmc3 {
         }
     }
     fn cpu_write(&mut self, addr: u16, v: u8) {
+        if self.variant == Variant::Namco108 {
+            match (addr, addr & 1) {
+                (0x8000..=0x9FFF, 0) => self.select = v & 7,
+                (0x8000..=0x9FFF, _) => self.regs[(self.select & 7) as usize] = v & 0x3F,
+                _ => {}
+            }
+            return;
+        }
         match (addr, addr & 1) {
             (0x6000..=0x7FFF, _) => {
                 if self.wram_enable && !self.wram_protect {
@@ -124,7 +173,7 @@ impl Mapper for Mmc3 {
             (0x8000..=0x9FFF, 0) => self.select = v,
             (0x8000..=0x9FFF, _) => self.regs[(self.select & 7) as usize] = v,
             (0xA000..=0xBFFF, 0) => {
-                if self.b.mirroring != Mirroring::FourScreen {
+                if self.b.mirroring != Mirroring::FourScreen && self.variant != Variant::TxSrom {
                     self.b.mirroring = if v & 1 != 0 { Mirroring::Horizontal } else { Mirroring::Vertical };
                 }
             }
@@ -160,7 +209,9 @@ impl Mapper for Mmc3 {
     }
     fn ppu_peek(&self, addr: u16, ciram: &[u8; 0x800]) -> u8 {
         if addr < 0x2000 {
-            self.b.chr_bank(0x400, self.chr_bank(addr), addr)
+            self.chr_get(addr)
+        } else if self.variant == Variant::TxSrom {
+            ciram[self.txsrom_page(addr) * 0x400 + (addr as usize & 0x3FF)]
         } else {
             self.b.nt_read(addr, ciram)
         }
@@ -169,7 +220,14 @@ impl Mapper for Mmc3 {
         self.watch_a12(addr);
         if addr < 0x2000 {
             let bank = self.chr_bank(addr);
-            self.b.chr_bank_write(0x400, bank, addr, v)
+            if self.variant == Variant::TqRom && bank & 0x40 != 0 {
+                let len = self.b.chr_ram.len();
+                self.b.chr_ram[((bank & 7) * 0x400 + (addr as usize & 0x3FF)) % len] = v;
+            } else {
+                self.b.chr_bank_write(0x400, bank, addr, v)
+            }
+        } else if self.variant == Variant::TxSrom {
+            ciram[self.txsrom_page(addr) * 0x400 + (addr as usize & 0x3FF)] = v;
         } else {
             self.b.nt_write(addr, v, ciram)
         }

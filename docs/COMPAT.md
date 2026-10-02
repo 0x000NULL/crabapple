@@ -61,6 +61,8 @@ reports only on screen: the frame was reviewed and its hash pinned.
 |---|---|---|---|
 | 0, 1, 2, 3, 7, 11, 66 | NROM, MMC1, UxROM, CNROM, AxROM, Color Dreams, GxROM | test ROMs | bus conflicts on 2/3/7 only with NES 2.0 submapper 2 |
 | 4 | MMC3 (rev B/C; rev A = submapper 4) | mmc3_test_2, mmc3_irq_tests | MMC6 not implemented |
+| 118, 119, 206 | TxSROM, TQROM, Namcot 108 (MMC3 core) | MMC3 suites (shared core) | |
+| 34, 71, 79, 87, 140, 146, 180 | BNROM/NINA-001, Camerica, NINA-03/06, Jaleco, UNROM-180 | unit tests | |
 | 5 | MMC5 | unit tests + mmc5exram / mmc5test_v2 screens | vertical split and PCM read mode not implemented |
 | 9, 10 | MMC2, MMC4 | unit tests | |
 | 19 | Namco 163 | unit tests | 8-channel wavetable audio, mixed as the average of active channels |
