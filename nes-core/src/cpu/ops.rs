@@ -220,11 +220,16 @@ impl Cpu {
         }
         // Interrupts were polled before the operand fetch; a taken branch that does not cross a
         // page does not poll again on its extra cycle.
+        // A page-crossing branch polls again before its last cycle; an interrupt seen by either
+        // poll is taken, even if the line has dropped by the second (AccuracyCoin "Interrupt
+        // Flag Latency" E).
         let polled = self.poll_state();
         self.rd(bus, self.pc);
         let target = self.pc.wrapping_add(off as u16);
         if (target ^ self.pc) & 0xFF00 != 0 {
             self.rd(bus, (self.pc & 0xFF00) | (target & 0x00FF));
+            let last = self.poll_state();
+            self.restore_poll((last.0 || polled.0, last.1 || polled.1));
         } else {
             self.restore_poll(polled);
         }

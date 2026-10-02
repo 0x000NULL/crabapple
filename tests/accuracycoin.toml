@@ -5,11 +5,6 @@
 draw = ["PPU Reset Flag", "CPU RAM", "CPU Registers", "PPU RAM", "Palette RAM"]
 
 [[fail]]
-name = "Interrupt flag latency"
-code = 14
-cause = "not implemented yet"
-
-[[fail]]
 name = "DMA + $2002 Read"
 code = 2
 cause = "not implemented yet"
@@ -33,16 +28,6 @@ cause = "not implemented: Compare results with answer key"
 name = "Implicit DMA Abort"
 code = 2
 cause = "not implemented: Compare results with answer key"
-
-[[fail]]
-name = "Frame Counter IRQ"
-code = 7
-cause = "not implemented yet"
-
-[[fail]]
-name = "Delta Modulation Channel"
-code = 21
-cause = "not implemented yet"
 
 [[fail]]
 name = "APU Register Activation"
@@ -121,5 +106,5 @@ cause = "not implemented: Does the 'OAM2 Overflowed' flag prevent the OAM2 Addre
 
 [[fail]]
 name = "Misaligned OAM2 Address"
-code = 3
+code = 4
 cause = "not implemented: Misaligned OAM '+5 behavior' Offset by 1"

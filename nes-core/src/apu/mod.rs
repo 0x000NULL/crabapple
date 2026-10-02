@@ -20,6 +20,9 @@ use channels::{Dmc, Noise, Pulse, Triangle};
 
 pub const SAMPLE_RATE: u32 = 48_000;
 
+/// Write-cycle parity on which a $4015 DMC enable takes 3 cycles (else 2).
+const DMC_ENABLE_PARITY: u64 = 0;
+
 #[derive(Clone)]
 #[cfg_attr(feature = "savestate", derive(Serialize, Deserialize))]
 pub struct Apu {
@@ -28,6 +31,8 @@ pub struct Apu {
     pub triangle: Triangle,
     pub noise: Noise,
     pub dmc: Dmc,
+    /// CPU cycles until a $4015 DMC enable takes effect (0 = none pending).
+    dmc_enable_at: u8,
     /// $4015 channel enables (bits 0-3).
     enable_bits: u8,
     /// CPU cycles since power-on (parity selects APU cycles).
@@ -36,6 +41,8 @@ pub struct Apu {
     fc_five: bool,
     fc_inhibit: bool,
     pub frame_irq: bool,
+    /// A $4015 read is waiting to acknowledge the frame interrupt.
+    irq_ack: bool,
     /// /IRQ as the CPU sees it: the flags change late in a cycle and reach the CPU's IRQ input
     /// one cycle later (cpu_interrupts_v2 3-nmi_and_irq, 5-branch_delays_irq).
     irq_out: bool,
@@ -96,12 +103,14 @@ impl Apu {
             triangle: Triangle::default(),
             noise: Noise::new(pal),
             dmc: Dmc::new(pal),
+            dmc_enable_at: 0,
             enable_bits: 0,
             cycle: 0,
             fc_cycle: 0,
             fc_five: false,
             fc_inhibit: false,
             frame_irq: false,
+            irq_ack: false,
             irq_out: false,
             fc_pending: None,
             pal: region == Region::Pal,
@@ -161,7 +170,14 @@ impl Apu {
                 self.set_enable(2, v & 4 != 0);
                 self.set_enable(3, v & 8 != 0);
                 self.dmc.irq = false;
-                self.dmc.set_enabled(v & 0x10 != 0);
+                if v & 0x10 == 0 {
+                    self.dmc.set_enabled(false);
+                    self.dmc_enable_at = 0;
+                } else {
+                    // Enabling takes effect 2 or 3 cycles later, by APU-cycle parity; disabling is
+                    // immediate (AccuracyCoin "APU Delta Modulation Channel" 5, L, M).
+                    self.dmc_enable_at = if self.cycle & 1 == DMC_ENABLE_PARITY { 3 } else { 2 };
+                }
             }
             0x4017 => {
                 self.fc_inhibit = v & 0x40 != 0;
@@ -204,10 +220,13 @@ impl Apu {
             | (self.dmc.irq as u8) << 7
     }
 
-    /// $4015 read: status, and acknowledges the frame interrupt.
+    /// $4015 read: status, and acknowledges the frame interrupt. The acknowledge takes effect at
+    /// the next put->get boundary (the start of an odd CPU cycle here, the DMA get parity), so a
+    /// read on a get cycle leaves the flag set through the following put (AccuracyCoin "APU
+    /// Frame Counter IRQ" 6-7).
     pub fn read_status(&mut self) -> u8 {
         let v = self.peek_status();
-        self.frame_irq = false;
+        self.irq_ack = true;
         v
     }
 
@@ -250,14 +269,17 @@ impl Apu {
             self.quarter();
             self.half();
         } else if !self.fc_five {
+            // The flag is raised on the first two of the three IRQ cycles even when interrupts
+            // are inhibited, and the third settles it according to the inhibit flag; /IRQ is
+            // only asserted when not inhibited (AccuracyCoin "APU Frame Counter IRQ" I-L).
             if c == s4 - 1 {
-                self.set_frame_irq();
+                self.frame_irq = true;
             } else if c == s4 {
                 self.quarter();
                 self.half();
-                self.set_frame_irq();
+                self.frame_irq = true;
             } else if c == s4 + 1 {
-                self.set_frame_irq();
+                self.frame_irq = !self.fc_inhibit;
                 self.fc_cycle = 0;
             }
         } else if c == s5 {
@@ -269,14 +291,19 @@ impl Apu {
         self.fc_cycle += 1;
     }
 
-    fn set_frame_irq(&mut self) {
-        if !self.fc_inhibit {
-            self.frame_irq = true;
-        }
-    }
-
     pub fn tick(&mut self) {
-        self.irq_out = self.frame_irq || self.dmc.irq;
+        if self.dmc_enable_at > 0 {
+            self.dmc_enable_at -= 1;
+            if self.dmc_enable_at == 0 {
+                self.dmc.set_enabled(true);
+            }
+        }
+        self.irq_out = (self.frame_irq && !self.fc_inhibit) || self.dmc.irq;
+        // `cycle` is the cycle now ending; the acknowledge lands as the next (odd) cycle begins.
+        if self.irq_ack && self.cycle & 1 == 0 {
+            self.frame_irq = false;
+            self.irq_ack = false;
+        }
         self.frame_counter();
         if self.cycle & 1 == 1 {
             self.pulse1.clock_timer();
