@@ -12,7 +12,9 @@
 //! | 25 | VRC4b: A1, A0 | VRC4d: A3, A2 | VRC2c: A1, A0 |
 //!
 //! PRG: two 8 KiB banks plus the last two fixed; VRC4 can swap $8000/$C000. CHR: eight 1 KiB banks
-//! written as nibble pairs. VRC4 adds four-way mirroring, PRG swap and the VRC IRQ.
+//! written as nibble pairs. VRC4 adds four-way mirroring, PRG swap and the VRC IRQ. A VRC2 board
+//! without PRG-RAM has a 1-bit latch at $6000-$6FFF (bit 0 reads back, the rest is open bus),
+//! which games probe; Ganbare Goemon 2 hangs on a blank screen without it.
 
 use super::vrc_irq::VrcIrq;
 use super::{Board, Mapper};
@@ -29,6 +31,7 @@ pub struct Vrc24 {
     chr: [u16; 8],
     swap: bool,
     irq: VrcIrq,
+    latch: u8,
 }
 
 impl Vrc24 {
@@ -51,7 +54,7 @@ impl Vrc24 {
         if b.prg_ram.is_empty() && !vrc2 {
             b.prg_ram = vec![0; 0x2000];
         }
-        Vrc24 { b, line0: l0, line1: l1, vrc2, chr_shift: if mapper == 22 { 1 } else { 0 }, prg: [0; 2], chr: [0; 8], swap: false, irq: VrcIrq::default() }
+        Vrc24 { b, line0: l0, line1: l1, vrc2, chr_shift: if mapper == 22 { 1 } else { 0 }, prg: [0; 2], chr: [0; 8], swap: false, irq: VrcIrq::default(), latch: 0 }
     }
 
     fn reg(&self, addr: u16) -> u16 {
@@ -68,6 +71,10 @@ impl Mapper for Vrc24 {
     fn cpu_peek(&self, addr: u16) -> Option<u8> {
         let last = self.b.prg_last(0x2000);
         let bank = match addr {
+            0x6000..=0x6FFF if self.b.prg_ram.is_empty() && self.vrc2 => {
+                // Upper bits float to the address high byte an absolute read leaves on the bus.
+                return Some(((addr >> 8) as u8 & 0xFE) | self.latch);
+            }
             0x6000..=0x7FFF => return self.b.wram_read(addr),
             0x8000..=0x9FFF => {
                 if self.swap {
@@ -91,7 +98,11 @@ impl Mapper for Vrc24 {
     }
     fn cpu_write(&mut self, addr: u16, v: u8) {
         if (0x6000..0x8000).contains(&addr) {
-            self.b.wram_write(addr, v);
+            if self.b.prg_ram.is_empty() && self.vrc2 && addr < 0x7000 {
+                self.latch = v & 1;
+            } else {
+                self.b.wram_write(addr, v);
+            }
             return;
         }
         let r = self.reg(addr);
