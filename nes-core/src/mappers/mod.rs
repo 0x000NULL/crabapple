@@ -12,6 +12,7 @@
 
 mod board;
 mod mmc1;
+mod mmc2;
 mod mmc3;
 mod nrom;
 mod simple;
@@ -54,6 +55,8 @@ pub fn build(cart: Cartridge) -> Result<Box<dyn Mapper>, CoreError> {
         3 => Box::new(simple::Simple::new(board, simple::Kind::CnRom)),
         4 => Box::new(mmc3::Mmc3::new(board)),
         7 => Box::new(simple::Simple::new(board, simple::Kind::AxRom)),
+        9 => Box::new(mmc2::Mmc2::new(board, false)),
+        10 => Box::new(mmc2::Mmc2::new(board, true)),
         11 => Box::new(simple::Simple::new(board, simple::Kind::ColorDreams)),
         66 => Box::new(simple::Simple::new(board, simple::Kind::GxRom)),
         _ => return Err(CoreError::UnsupportedMapper(id)),
