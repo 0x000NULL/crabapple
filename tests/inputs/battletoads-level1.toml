@@ -1,0 +1,7 @@
+# Battletoads: START at the title (frame 1400) and on the player select; Level 1 by frame 2800.
+steps = [
+  { frame = 1400, press = "START" },
+  { frame = 1405, release = "START" },
+  { frame = 1600, press = "START" },
+  { frame = 1605, release = "START" },
+]

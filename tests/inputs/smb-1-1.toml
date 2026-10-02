@@ -1,0 +1,12 @@
+# Super Mario Bros.: Start at the title, then run right and jump through the opening of 1-1.
+steps = [
+  { frame = 60, press = "START" },
+  { frame = 64, release = "START" },
+  { frame = 240, press = "RIGHT+B" },
+  { frame = 300, press = "A" },
+  { frame = 330, release = "A" },
+  { frame = 380, press = "A" },
+  { frame = 420, release = "A" },
+  { frame = 470, press = "A" },
+  { frame = 500, release = "A" },
+]

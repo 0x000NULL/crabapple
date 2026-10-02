@@ -4,3 +4,157 @@
 [defaults]
 hash = "xxh3-64"
 frames = 600
+
+# ---- Titles (screens reviewed in traces before pinning) ----
+
+[[rom]]
+path = "Games/Super Mario Bros. (World).zip"
+check = "none"
+frames = 560
+input_file = "tests/inputs/smb-1-1.toml"
+golden = "fa8467c46feca854"
+note = "M2/M3: 1-1 running and jumping; sprite-0 status bar split"
+
+[[rom]]
+path = "Games/Donkey Kong (World) (Rev 1).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/start-menus.toml"
+golden = "44f5b6144c3c7b26"
+note = "M2: gameplay"
+
+[[rom]]
+path = "Games/Balloon Fight (USA).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/start-menus.toml"
+golden = "68882cb1dcc8235b"
+note = "M2: gameplay"
+
+[[rom]]
+path = "Games/Battletoads (USA).zip"
+check = "none"
+frames = 2800
+input_file = "tests/inputs/battletoads-level1.toml"
+golden = "af0524ab41c9586d"
+note = "M5 timing canary: Level 1 Ragnarok's Canyon with HUD"
+
+[[rom]]
+path = "Games/Castlevania (USA) (Rev 1).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/start-menus.toml"
+golden = "77adbd74dc9e8a63"
+note = "M5: stage 1 gameplay"
+
+[[rom]]
+path = "Games/Castlevania II - Simon's Quest (USA).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/start-menus.toml"
+golden = "2f763fb5a859465f"
+note = "MMC1 CHR-ROM: status screen"
+
+[[rom]]
+path = "Games/Castlevania III - Dracula's Curse (USA).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/start-menus.toml"
+golden = "b9242aa594f79e97"
+note = "M8 MMC5: block 1-01 gameplay with status bar"
+
+[[rom]]
+path = "Games/Kirby's Adventure (USA) (Rev 1).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/start-menus.toml"
+golden = "fcecbdab80777a63"
+note = "M6 MMC3: Vegetable Valley with HUD split"
+
+[[rom]]
+path = "Games/Legend of Zelda, The (USA) (Rev 1).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/start-menus.toml"
+golden = "291300867fdac604"
+note = "M5 MMC1 + battery: register-name screen"
+
+[[rom]]
+path = "Games/Mega Man (USA).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/start-menus.toml"
+golden = "36bb0024dddfb081"
+note = "UxROM: gameplay"
+
+[[rom]]
+path = "Games/Mega Man 2 (USA).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/start-menus.toml"
+golden = "fba737154e5ca401"
+note = "M5 MMC1: stage select"
+
+[[rom]]
+path = "Games/Mega Man 3 (USA).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/start-menus.toml"
+golden = "094efb8ce088648c"
+note = "M6 MMC3: stage select"
+
+[[rom]]
+path = "Games/Mega Man 4 (USA) (Rev 1).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/start-menus.toml"
+golden = "cd0bc21e6f201195"
+note = "M6 MMC3: stage select"
+
+[[rom]]
+path = "Games/Mega Man 5 (USA).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/start-menus.toml"
+golden = "e5ae3d31a9a73f87"
+note = "M6 MMC3: stage select"
+
+[[rom]]
+path = "Games/Mega Man 6 (USA).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/start-menus.toml"
+golden = "d749e4ce963c6182"
+note = "M6 MMC3: stage select"
+
+[[rom]]
+path = "Games/Metroid (USA).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/start-menus.toml"
+golden = "94c8b8e7c7800271"
+note = "M5 MMC1: Brinstar gameplay"
+
+[[rom]]
+path = "Games/Mike Tyson's Punch-Out!! (Japan, USA) (En) (Rev 1).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/start-menus.toml"
+golden = "f6c5af6680dd806a"
+note = "M8 MMC2: in the ring"
+
+[[rom]]
+path = "Games/Super Mario Bros. 2 (USA) (Rev 1).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/start-menus.toml"
+golden = "1f58af4a0914f931"
+note = "MMC3: player select"
+
+[[rom]]
+path = "Games/Super Mario Bros. 3 (USA) (Rev 1).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/start-menus.toml"
+golden = "0e2291a9cc4b75e3"
+note = "M6 MMC3: World 1 map with status bar"
