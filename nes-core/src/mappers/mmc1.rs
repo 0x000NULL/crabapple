@@ -184,7 +184,10 @@ impl Mapper for Mmc1 {
         &mut self.b
     }
     fn save_regs(&self) -> Vec<u8> {
-        vec![self.shift, self.count, self.control, self.chr0, self.chr1, self.prg]
+        let mut v = vec![self.shift, self.count, self.control, self.chr0, self.chr1, self.prg];
+        v.extend_from_slice(&self.cycle.to_le_bytes());
+        v.extend_from_slice(&self.last_write.to_le_bytes());
+        v
     }
     fn load_regs(&mut self, d: &[u8]) {
         if d.len() >= 6 {
@@ -195,6 +198,10 @@ impl Mapper for Mmc1 {
             self.chr1 = d[4];
             self.prg = d[5];
             self.apply_mirroring();
+        }
+        if d.len() >= 22 {
+            self.cycle = u64::from_le_bytes(d[6..14].try_into().unwrap());
+            self.last_write = u64::from_le_bytes(d[14..22].try_into().unwrap());
         }
     }
 }

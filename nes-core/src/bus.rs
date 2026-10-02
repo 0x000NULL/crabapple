@@ -43,7 +43,51 @@ pub struct Bus {
     pub region: Region,
 }
 
+/// The bus's own registers, for savestates (the components it owns are saved separately).
+#[cfg(feature = "savestate")]
+#[derive(serde::Serialize, serde::Deserialize)]
+pub(crate) struct BusRegs {
+    ram: Vec<u8>,
+    open_bus: u8,
+    cycles: u64,
+    master: u64,
+    ppu_master: u64,
+    oam_dma: Option<u8>,
+    pad_read_cycle: [u64; 2],
+    out4016: u8,
+    out_applied: u8,
+}
+
 impl Bus {
+    #[cfg(feature = "savestate")]
+    pub(crate) fn regs(&self) -> BusRegs {
+        BusRegs {
+            ram: self.ram.to_vec(),
+            open_bus: self.open_bus,
+            cycles: self.cycles,
+            master: self.master,
+            ppu_master: self.ppu_master,
+            oam_dma: self.oam_dma,
+            pad_read_cycle: self.pad_read_cycle,
+            out4016: self.out4016,
+            out_applied: self.out_applied,
+        }
+    }
+
+    #[cfg(feature = "savestate")]
+    pub(crate) fn set_regs(&mut self, r: BusRegs) {
+        self.ram.copy_from_slice(&r.ram[..0x800]);
+        self.open_bus = r.open_bus;
+        self.cycles = r.cycles;
+        self.master = r.master;
+        self.ppu_master = r.ppu_master;
+        self.oam_dma = r.oam_dma;
+        self.pad_read_cycle = r.pad_read_cycle;
+        self.out4016 = r.out4016;
+        self.out_applied = r.out_applied;
+        self.dma_ran = false;
+    }
+
     pub fn new(mapper: Box<dyn Mapper>, region: Region) -> Self {
         Bus {
             ram: [0; 0x800],

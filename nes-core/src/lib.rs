@@ -16,6 +16,7 @@ pub use cart::{Cartridge, Header, Mirroring, Region};
 pub use input::Buttons;
 pub use nes::{Nes, Options, StopReason};
 pub use ppu::{SCREEN_H, SCREEN_W};
+pub use state::{StateError, STATE_VERSION};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CoreError {

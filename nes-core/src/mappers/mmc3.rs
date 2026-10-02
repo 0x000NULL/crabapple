@@ -193,6 +193,8 @@ impl Mapper for Mmc3 {
             self.irq as u8,
             self.a12 as u8,
         ]);
+        v.extend_from_slice(&self.cycle.to_le_bytes());
+        v.extend_from_slice(&self.a12_low_at.to_le_bytes());
         v
     }
     fn load_regs(&mut self, d: &[u8]) {
@@ -207,6 +209,10 @@ impl Mapper for Mmc3 {
             self.irq_enable = d[14] != 0;
             self.irq = d[15] != 0;
             self.a12 = d[16] != 0;
+        }
+        if d.len() >= 33 {
+            self.cycle = u64::from_le_bytes(d[17..25].try_into().unwrap());
+            self.a12_low_at = u64::from_le_bytes(d[25..33].try_into().unwrap());
         }
     }
 }
