@@ -173,6 +173,11 @@ impl Bus {
                 let s = self.apu.read_status();
                 return s | (self.open_bus & 0x20);
             }
+            0x4017 if self.pads.zapper.is_some() => {
+                let z = self.pads.zapper.unwrap();
+                let light = self.zapper_light(z);
+                (if light { 0 } else { 0x08 }) | (if z.trigger { 0x10 } else { 0 }) | (self.open_bus & 0xE0)
+            }
             0x4016 | 0x4017 => {
                 let p = (addr - 0x4016) as usize;
                 let clock = self.pad_read_cycle[p].wrapping_add(1) != self.cycles;
@@ -253,6 +258,20 @@ impl Bus {
         }
     }
 
+    /// The Zapper sees light when the aim point is bright and the beam passed it within the last
+    /// few lines of this frame.
+    fn zapper_light(&self, z: crate::input::Zapper) -> bool {
+        if !(0..256).contains(&z.x) || !(0..240).contains(&z.y) {
+            return false;
+        }
+        let line = self.ppu.scanline;
+        let passed = line > z.y || (line == z.y && self.ppu.dot as i32 > z.x + 1);
+        if !passed || line > z.y + crate::input::ZAPPER_DECAY_LINES || line >= 240 + crate::input::ZAPPER_DECAY_LINES {
+            return false;
+        }
+        crate::input::zapper_bright(self.ppu.fb[z.y as usize * 256 + z.x as usize])
+    }
+
     /// Side-effect-free read.
     pub fn peek(&self, addr: u16) -> u8 {
         match addr {
@@ -313,5 +332,34 @@ impl CpuBus for Bus {
 
     fn take_dma(&mut self) -> bool {
         std::mem::take(&mut self.dma_ran)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::cpu::CpuBus;
+    use crate::input::Zapper;
+
+    fn nes() -> crate::Nes {
+        let mut img = b"NES\x1A\x01\x01\x00\x00\0\0\0\0\0\0\0\0".to_vec();
+        img.extend(std::iter::repeat(0xEA).take(0x4000));
+        img.extend(std::iter::repeat(0).take(0x2000));
+        crate::Nes::new(&img, Default::default()).unwrap()
+    }
+
+    #[test]
+    fn zapper_light_and_trigger() {
+        let mut n = nes();
+        n.set_zapper(Some(Zapper { x: 100, y: 50, trigger: true }));
+        n.bus.ppu.fb[50 * 256 + 100] = 0x30; // white
+        n.bus.ppu.scanline = 49;
+        assert_eq!(n.bus.read(0x4017) & 0x18, 0x18, "beam not there yet: no light, trigger held");
+        n.bus.ppu.scanline = 55;
+        assert_eq!(n.bus.read(0x4017) & 0x18, 0x10, "light seen");
+        n.bus.ppu.scanline = 80;
+        assert_eq!(n.bus.read(0x4017) & 0x08, 0x08, "photodiode decayed");
+        n.bus.ppu.scanline = 55;
+        n.bus.ppu.fb[50 * 256 + 100] = 0x0F; // black
+        assert_eq!(n.bus.read(0x4017) & 0x08, 0x08, "dark pixel");
     }
 }

@@ -29,14 +29,43 @@ impl Buttons {
     }
 }
 
+/// The NES Zapper on port 2: its photodiode and trigger replace the pad's serial data with
+/// bits 3 (0 = light seen) and 4 (1 = trigger held) of $4017.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "savestate", derive(Serialize, Deserialize))]
+pub struct Zapper {
+    /// Aim point on the 256x240 picture (off-screen when outside it).
+    pub x: i32,
+    pub y: i32,
+    pub trigger: bool,
+}
+
+/// Lines after the beam passes the aim point during which the photodiode still reports light.
+pub const ZAPPER_DECAY_LINES: i32 = 20;
+
 #[derive(Debug, Clone, Default)]
 #[cfg_attr(feature = "savestate", derive(Serialize, Deserialize))]
 pub struct Controllers {
-    pub buttons: [Buttons; 2],
-    shift: [u8; 2],
+    /// Pads 1-4. Pads 3 and 4 are only read through a Four Score.
+    pub buttons: [Buttons; 4],
+    /// Four Score / NES Satellite: reads 1-8 give pad 1/2, 9-16 pad 3/4, then a signature.
+    pub four_score: bool,
+    pub zapper: Option<Zapper>,
+    shift: [u32; 2],
     strobe: bool,
     /// The bit the last clocked read returned (what a consecutive read sees).
     last: [u8; 2],
+}
+
+fn clean(mut b: u8) -> u8 {
+    // A real D-pad cannot report opposite directions at once; games can crash when it does.
+    if b & (Buttons::UP | Buttons::DOWN) == Buttons::UP | Buttons::DOWN {
+        b &= !(Buttons::UP | Buttons::DOWN);
+    }
+    if b & (Buttons::LEFT | Buttons::RIGHT) == Buttons::LEFT | Buttons::RIGHT {
+        b &= !(Buttons::LEFT | Buttons::RIGHT);
+    }
+    b
 }
 
 impl Controllers {
@@ -53,15 +82,14 @@ impl Controllers {
 
     fn latch(&mut self) {
         for p in 0..2 {
-            let mut b = self.buttons[p].0;
-            // A real D-pad cannot report opposite directions at once; games can crash when it does.
-            if b & (Buttons::UP | Buttons::DOWN) == Buttons::UP | Buttons::DOWN {
-                b &= !(Buttons::UP | Buttons::DOWN);
-            }
-            if b & (Buttons::LEFT | Buttons::RIGHT) == Buttons::LEFT | Buttons::RIGHT {
-                b &= !(Buttons::LEFT | Buttons::RIGHT);
-            }
-            self.shift[p] = b;
+            let main = clean(self.buttons[p].0) as u32;
+            self.shift[p] = if self.four_score {
+                // Signature (reads 17-24): $10 on port 1, $20 on port 2, in read order.
+                let sig: u32 = if p == 0 { 0x08 } else { 0x04 };
+                main | (clean(self.buttons[p + 2].0) as u32) << 8 | sig << 16 | 0xFF00_0000
+            } else {
+                main | 0xFFFF_FF00
+            };
         }
     }
 
@@ -77,8 +105,8 @@ impl Controllers {
         if !clock {
             return self.last[p];
         }
-        let bit = self.shift[p] & 1;
-        self.shift[p] = 0x80 | (self.shift[p] >> 1);
+        let bit = (self.shift[p] & 1) as u8;
+        self.shift[p] = 0x8000_0000 | (self.shift[p] >> 1);
         self.last[p] = bit;
         bit
     }
@@ -87,14 +115,35 @@ impl Controllers {
         if self.strobe {
             self.buttons[p].0 & 1
         } else {
-            self.shift[p] & 1
+            (self.shift[p] & 1) as u8
         }
     }
+}
+
+/// Whether a palette index (core pixel format, low 6 bits) is bright enough for the photodiode.
+pub fn zapper_bright(px: u16) -> bool {
+    let idx = (px & 0x3F) as u8;
+    let hue = idx & 0x0F;
+    let luma = idx >> 4;
+    hue < 0x0D && (luma >= 2 || (luma == 1 && hue == 0))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn four_score_stream() {
+        let mut c = Controllers { four_score: true, ..Default::default() };
+        c.buttons[0] = Buttons(Buttons::A);
+        c.buttons[2] = Buttons(Buttons::B);
+        c.write_strobe(1);
+        c.write_strobe(0);
+        let bits: Vec<u8> = (0..24).map(|_| c.read(0, true)).collect();
+        assert_eq!(&bits[0..8], &[1, 0, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(&bits[8..16], &[0, 1, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(&bits[16..24], &[0, 0, 0, 1, 0, 0, 0, 0], "signature on $4016");
+    }
 
     #[test]
     fn serial_order_and_ones_after_eight() {

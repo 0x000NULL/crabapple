@@ -90,8 +90,19 @@ impl Nes {
         &self.bus.ppu.fb
     }
 
+    /// Pad `port` 0-3 (3 and 4 are read only through a Four Score).
     pub fn set_buttons(&mut self, port: usize, b: Buttons) {
-        self.bus.pads.buttons[port & 1] = b;
+        self.bus.pads.buttons[port & 3] = b;
+    }
+
+    /// Attach (true) or detach a Four Score.
+    pub fn set_four_score(&mut self, on: bool) {
+        self.bus.pads.four_score = on;
+    }
+
+    /// Plug a Zapper into port 2 (`None` puts the pad back).
+    pub fn set_zapper(&mut self, z: Option<crate::input::Zapper>) {
+        self.bus.pads.zapper = z;
     }
 
     pub fn drain_audio(&mut self, out: &mut Vec<[i16; 2]>) {

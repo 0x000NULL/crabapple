@@ -13,7 +13,7 @@ pub mod state;
 pub mod timing;
 
 pub use cart::{Cartridge, Header, Mirroring, Region};
-pub use input::Buttons;
+pub use input::{Buttons, Zapper};
 pub use nes::{Nes, Options, StopReason};
 pub use ppu::{SCREEN_H, SCREEN_W};
 pub use state::{StateError, STATE_VERSION};
