@@ -1,4 +1,4 @@
-//! The in-game pixel font: 5x5 uppercase caps on a 6 px advance and an 8 px line, drawn at
+//! The in-game pixel font: Silkscreen-like 5x5 caps on a 6 px advance and an 8 px line, drawn at
 //! native 256x240 into the frame before upscaling. Glyphs are our own (`DESIGN.md`, "Type").
 //! Lowercase is drawn as uppercase; unknown characters draw as a small box.
 

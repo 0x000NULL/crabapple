@@ -110,7 +110,7 @@ pub fn test_frame(seed: u32) -> Vec<u16> {
     let mut fb = vec![0u16; SCREEN_W * SCREEN_H];
     for y in 0..SCREEN_H {
         for x in 0..SCREEN_W {
-            let checker = ((x / 16) + (y / 16) + seed as usize) % 2 == 0;
+            let checker = ((x / 16) + (y / 16) + seed as usize).is_multiple_of(2);
             let hue = 1 + (x * 12 / SCREEN_W) as u16;
             let luma = (y * 4 / SCREEN_H) as u16;
             fb[y * SCREEN_W + x] = if checker { luma << 4 | hue } else { (0x20 + seed as u16 * 5 % 13) & 0x3F };

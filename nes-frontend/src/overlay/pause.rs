@@ -359,7 +359,7 @@ mod tests {
                 let mut o = Overlay::new(&mut fb);
                 o.dim();
                 m.draw(&mut o, &s, now);
-                assert!(fb.iter().any(|p| *p == RED));
+                assert!(fb.contains(&RED));
                 // nothing but the dimmed game in the overscan rows and the right margin
                 let dimmed = crate::pixels::dim(0x30);
                 for y in (0..OVERSCAN + 8).chain(SCREEN_H - OVERSCAN - 8..SCREEN_H) {
