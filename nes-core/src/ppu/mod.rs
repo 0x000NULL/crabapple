@@ -237,13 +237,7 @@ impl Ppu {
                 self.io_db
             }
             4 => {
-                let v = if self.rendering() && self.visible_or_pre() && (1..=64).contains(&self.dot) {
-                    0xFF
-                } else if self.rendering() && self.visible_or_pre() && (65..=256).contains(&self.dot) {
-                    self.eval_latch
-                } else {
-                    self.oam[self.oam_addr as usize]
-                };
+                let v = self.oam_buffer();
                 self.refresh(v, 0xFF);
                 v
             }
@@ -272,6 +266,29 @@ impl Ppu {
         }
     }
 
+    /// What a $2004 read returns: OAM at OAMADDR, except while rendering, when it is the PPU's OAM
+    /// buffer as of the last completed dot. That is $FF during the secondary-OAM clear (1-64), the
+    /// evaluation reads (65-256), the secondary-OAM bytes each sprite-fetch slot reads (Y, tile,
+    /// attribute, then X four times, 257-320), and OAM2[0] for 321-340.
+    fn oam_buffer(&self) -> u8 {
+        if !self.rendering() || !self.visible_or_pre() {
+            return self.oam[self.oam_addr as usize];
+        }
+        let d = if self.dot == 0 { 340 } else { self.dot - 1 };
+        let pre = self.scanline == self.pre_line;
+        match d {
+            1..=64 if !pre => 0xFF,
+            65..=256 if !pre => self.eval_latch,
+            257..=320 => {
+                let i = ((d - 257) / 8) as usize;
+                let p = ((d - 257) % 8).min(3) as usize;
+                self.sec_oam[i * 4 + p]
+            }
+            321..=340 | 0 => self.sec_oam[0],
+            _ => self.oam[self.oam_addr as usize],
+        }
+    }
+
     /// Side-effect-free register view for the debugger.
     pub fn peek_reg(&self, reg: u16) -> u8 {
         match reg & 7 {
@@ -293,8 +310,9 @@ impl Ppu {
             3 => self.oam_addr = v,
             4 => {
                 if self.rendering() && self.visible_or_pre() {
-                    // Writes during rendering don't land; they bump the high six bits of OAMADDR.
-                    self.oam_addr = self.oam_addr.wrapping_add(4);
+                    // Writes during rendering don't land; they bump the high six bits of OAMADDR and
+                    // clear the low two (AccuracyCoin "Address $2004 behavior" A).
+                    self.oam_addr = self.oam_addr.wrapping_add(4) & 0xFC;
                 } else {
                     let v = if self.oam_addr & 3 == 2 { v & 0xE3 } else { v };
                     self.oam[self.oam_addr as usize] = v;

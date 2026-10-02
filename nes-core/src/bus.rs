@@ -32,6 +32,9 @@ pub struct Bus {
     pub ppu_master: u64,
     pub timing: Timing,
     oam_dma: Option<u8>,
+    /// Last value written to $4016 and the value the OUT pins currently drive.
+    out4016: u8,
+    out_applied: u8,
     /// A DMA ran since the CPU last asked (`CpuBus::take_dma`).
     dma_ran: bool,
     /// CPU cycle of the last read of $4016 / $4017.
@@ -56,6 +59,8 @@ impl Bus {
             oam_dma: None,
             pad_read_cycle: [u64::MAX - 1; 2],
             dma_ran: false,
+            out4016: 0,
+            out_applied: 0,
             region,
         }
     }
@@ -74,6 +79,19 @@ impl Bus {
     fn begin_cycle(&mut self, read: bool) {
         self.master += if read { self.timing.read_phase } else { self.timing.write_phase };
         self.run_ppu();
+        self.sync_out();
+    }
+
+    /// The 2A03's OUT pins (controller strobe) are not driven by the $4016 write itself. They
+    /// latch the register at the start of every even CPU cycle (one APU-cycle phase), so a
+    /// one-cycle pulse reaches the pads only when it straddles that point (AccuracyCoin
+    /// "Controller Strobing" 3-4: a DEC $4016 strobes on one alignment and not the other).
+    #[inline]
+    fn sync_out(&mut self) {
+        if self.cycles & 1 == 0 && self.out_applied != self.out4016 {
+            self.out_applied = self.out4016;
+            self.pads.write_strobe(self.out4016);
+        }
     }
 
     #[inline]
@@ -130,7 +148,7 @@ impl Bus {
             0x0000..=0x1FFF => self.ram[addr as usize & 0x7FF] = v,
             0x2000..=0x3FFF => self.ppu.write_reg(addr, v, self.mapper.as_mut()),
             0x4014 => self.oam_dma = Some(v),
-            0x4016 => self.pads.write_strobe(v),
+            0x4016 => self.out4016 = v,
             0x4000..=0x4017 => self.apu.write(addr, v),
             0x4018..=0x401F => {}
             _ => self.mapper.cpu_write(addr, v),

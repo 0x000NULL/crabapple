@@ -1,6 +1,6 @@
 """Decode AccuracyCoin results from a nes-test --dump-mem 0400..04FF run.
 
-usage: python scripts/accuracycoin.py [frames]
+usage: python scripts/accuracycoin.py [frames] [--sync]
 Runs AccuracyCoin (Start = run every test), then prints PASS/FAIL per test with error codes,
 using the test names and result addresses from AccuracyCoin.asm.
 """
@@ -10,7 +10,7 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 tests = os.environ.get("NES_TESTS_DIR", os.path.join(root, "tools", "tests"))
 asm_path = os.path.join(tests, "AccuracyCoin", "AccuracyCoin.asm")
 rom = os.path.join(tests, "AccuracyCoin", "AccuracyCoin.nes")
-frames = sys.argv[1] if len(sys.argv) > 1 else "4000"
+frames = next((a for a in sys.argv[1:] if a.isdigit()), "4000")
 exe = os.path.join(root, "target", "release", "nes-test")
 out = subprocess.run([exe, rom, "--frames", frames, "--check", "none", "--input",
                       os.path.join(root, "tests", "inputs", "accuracycoin-all.toml"),
@@ -36,3 +36,17 @@ for m in re.finditer(r'table\s+"([^"]+)",\s*\$FF,\s*(result_\w+)', asm):
 for name, code, v in failed:
     print(f"FAIL {name:<36} " + (f"code {code}" if code is not None else f"not run (byte {v:02X})"))
 print(f"passed {passed} / {passed + len(failed)}")
+
+if "--sync" in sys.argv:
+    # Rewrite tests/accuracycoin.toml: keep the causes of tests still failing, drop fixed ones,
+    # add new failures with a TODO cause.
+    path = os.path.join(root, "tests", "accuracycoin.toml")
+    text = open(path, encoding="utf-8").read()
+    head = text[: text.index("[[fail]]")]
+    causes = {m[1]: m[2] for m in re.finditer(r'\[\[fail\]\]\nname = "([^"]*)"\ncode = \d+\ncause = "([^"]*)"', text)}
+    body = []
+    for name, code, v in failed:
+        cause = causes.get(name, "TODO: new failure, cause not yet investigated")
+        body.append(f'[[fail]]\nname = "{name}"\ncode = {code if code is not None else 0}\ncause = "{cause}"\n')
+    open(path, "w", encoding="utf-8").write(head + "\n".join(body))
+    print(f"synced {len(failed)} failures into tests/accuracycoin.toml")

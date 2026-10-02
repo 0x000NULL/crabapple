@@ -50,13 +50,8 @@ code = 4
 cause = "not implemented: Can the DMA read from the APU registers when the CPU is not executing out of page $40?"
 
 [[fail]]
-name = "Controller Strobing"
-code = 4
-cause = "not implemented: Do controller strobes only happen when the CPU transitions from a get cycle to a put cycle? (continued)"
-
-[[fail]]
 name = "Controller Clocking"
-code = 5
+code = 7
 cause = "not implemented: The double-read will always read the same value as the first read. (on a NES / AV Famicom)"
 
 [[fail]]
@@ -73,11 +68,6 @@ cause = "not implemented: Verify the timing in which the sprite zero and sprite 
 name = "OAM Corruption"
 code = 2
 cause = "not implemented: Disabling rendering in the middle of a visible scanline can cause OAM Corruption"
-
-[[fail]]
-name = "Address $2004 behavior"
-code = 9
-cause = "not implemented: Reads from $2004 during PPU cycle 256 to 320 of a visible scanline (with rendering enabled) reads $FF again."
 
 [[fail]]
 name = "$2004 Stress Test"
