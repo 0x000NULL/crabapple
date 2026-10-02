@@ -1,0 +1,285 @@
+//! Pinned output: xxh3-64 hashes of every screen's render, the in-game overlay, the window's
+//! blit paths and the slot file bytes, plus the exact text of `settings.toml`. They guard
+//! refactors that must not change a single pixel or byte (as Strawberry's do).
+//!
+//! Every input is synthetic (no ROM, no `Games/`, no disk paths with a process id) and dates go
+//! through [`crate::ui::fmt::test_clock`], so the hashes hold on any host and time zone. A
+//! failing pin prints the new hash. Re-pin only after reviewing the PNGs that
+//! `CRABAPPLE_PIN_RECORD=1 cargo test -p nes-frontend pinned -- --nocapture` writes to
+//! `target/ui-renders/pinned/`, and say why in the commit.
+
+#![cfg(test)]
+
+use crate::config::{SCREEN_H, SCREEN_W};
+use crate::overlay::pause::{Mode, PauseMenu, SlotInfo};
+use crate::overlay::{thumb_from_frame, Overlay};
+use crate::ui::Canvas;
+use std::time::Instant;
+
+/// Unix time "now" for pinned renders: 2026-10-01 12:00:00 UTC.
+pub const NOW: i64 = 1_790_856_000;
+
+const PINS: &[(&str, u64)] = &[
+    ("bench-idle", 0xC7A45A874E2949E1),
+    ("bench-running", 0xAD46BC72E9D9DE9F),
+    ("library", 0x170B1ED6A3785896),
+    ("library-960", 0xAE4616028A48B69C),
+    ("library-empty", 0x14FB75CC207D535D),
+    ("library-empty-nofolder", 0xF2C93A38DD219B40),
+    ("library-unreadable", 0x140017A2BB736550),
+    ("overlay-load", 0x11E1603C7577E875),
+    ("overlay-load-p2", 0x8A2BB97D0686F1C6),
+    ("overlay-main", 0x3112B3B8B57D3721),
+    ("overlay-message", 0x401CE49658FE9A67),
+    ("overlay-save", 0xC26DD45E63D4D8CA),
+    ("overlay-thumb", 0x1CC93BDF2F496946),
+    ("overlay-toast", 0xCC07F731C3DF6660),
+    ("settings-960-controls", 0x696EA37902853356),
+    ("settings-960-system", 0x362B2B233E7612EE),
+    ("settings-controls", 0x7700A17CCBD2357E),
+    ("settings-controls-p2", 0x1C2A77E8B5B53BAF),
+    ("settings-rebind", 0xB7FF9931951BC56D),
+    ("settings-saves", 0xF4EEA7456D635897),
+    ("settings-system", 0xE18E0709A2B424C0),
+    ("slot-file", 0x71753FE3939A241A),
+    ("states", 0xDC8021C5E2972048),
+    ("states-960", 0x7AF52BC8EDED93D9),
+    ("states-dialog", 0x2A573BDD17219A68),
+    ("states-scrolled", 0x32CA1F93B96AB6F9),
+    ("window-crop-8-7", 0xF2E8F003181A8047),
+    ("window-frame-blend", 0x258C9B88C5240AFD),
+    ("window-lut", 0xA8F68DBD8AC709F6),
+    ("window-scale3", 0x10E0CDC7E474FCCE),
+    ("window-scanlines", 0xED2CAA8D317E7F77),
+];
+
+const RECORD: &str = "CRABAPPLE_PIN_RECORD";
+
+pub fn hash_bytes(b: &[u8]) -> u64 {
+    xxhash_rust::xxh3::xxh3_64(b)
+}
+
+pub fn canvas_hash(cv: &Canvas) -> u64 {
+    hash_bytes(cv.data())
+}
+
+/// [`check`] a canvas; in record mode also write it to `target/ui-renders/pinned/<name>.png`.
+pub fn check_canvas(name: &str, cv: &Canvas) {
+    if std::env::var_os(RECORD).is_some() {
+        let d = crate::render_tests::out_dir().join("pinned");
+        std::fs::create_dir_all(&d).unwrap();
+        cv.save_png(&d.join(format!("{name}.png"))).unwrap();
+    }
+    check(name, canvas_hash(cv));
+}
+
+/// [`check`] a 256x240 frame of texels; in record mode also write it at 4x as a PNG.
+pub fn check_frame(name: &str, fb: &[u16]) {
+    if std::env::var_os(RECORD).is_some() {
+        crate::render_tests::write_frame_png(&format!("pinned/{name}.png"), fb, 4);
+    }
+    check(name, frame_hash(fb));
+}
+
+fn frame_hash(fb: &[u16]) -> u64 {
+    hash_bytes(&fb.iter().flat_map(|p| p.to_le_bytes()).collect::<Vec<u8>>())
+}
+
+fn u32_hash(v: &[u32]) -> u64 {
+    hash_bytes(&v.iter().flat_map(|p| p.to_le_bytes()).collect::<Vec<u8>>())
+}
+
+/// Fail unless `got` is the pinned hash for `name`. `CRABAPPLE_PIN_RECORD=1` prints every hash
+/// as a `PINS` row instead (`--nocapture`), for collecting new pins after review.
+pub fn check(name: &str, got: u64) {
+    let want = PINS.iter().find(|(n, _)| *n == name).map(|p| p.1);
+    if std::env::var_os(RECORD).is_some() {
+        println!("PIN (\"{name}\", 0x{got:016X}),{}", if want == Some(got) { "" } else { " // changed" });
+        return;
+    }
+    assert!(
+        want == Some(got),
+        "pin {name}: got 0x{got:016X}, pinned {}. Review the render before re-pinning in src/pinned.rs",
+        want.map_or("nothing".to_string(), |w| format!("0x{w:016X}"))
+    );
+}
+
+/// A deterministic 256x240 frame of palette indices: hue across, brightness down, a 16 px
+/// checkerboard of white, varied by `seed`.
+pub fn test_frame(seed: u32) -> Vec<u16> {
+    let mut fb = vec![0u16; SCREEN_W * SCREEN_H];
+    for y in 0..SCREEN_H {
+        for x in 0..SCREEN_W {
+            let checker = ((x / 16) + (y / 16) + seed as usize) % 2 == 0;
+            let hue = 1 + (x * 12 / SCREEN_W) as u16;
+            let luma = (y * 4 / SCREEN_H) as u16;
+            fb[y * SCREEN_W + x] = if checker { luma << 4 | hue } else { (0x20 + seed as u16 * 5 % 13) & 0x3F };
+        }
+    }
+    fb
+}
+
+#[test]
+fn pinned_overlay() {
+    let base = test_frame(0);
+    let mut slots: [Option<SlotInfo>; 8] = Default::default();
+    for (i, frames) in [(0usize, 300u32), (1, 900), (2, 1500)] {
+        let f = test_frame(i as u32 + 1);
+        slots[i] = Some(SlotInfo { thumb: Box::new(thumb_from_frame(&f)), play_secs: frames as u64 / 60, frame: frames as u64, broken: None });
+    }
+    slots[4] = Some(SlotInfo { broken: Some("version".into()), ..slots[0].clone().unwrap() });
+    let now = Instant::now();
+    for (name, mode, sel, page) in [
+        ("overlay-main", Mode::Main, 1usize, 0usize),
+        ("overlay-save", Mode::Save, 1, 0),
+        ("overlay-load", Mode::Load, 2, 0),
+        ("overlay-load-p2", Mode::Load, 2, 1),
+    ] {
+        let mut fb = base.clone();
+        let mut o = Overlay::new(&mut fb);
+        o.dim();
+        let menu = PauseMenu { sel, mode, page, slot_sel: 1, message: None };
+        menu.draw(&mut o, &slots, now);
+        check_frame(name, &fb);
+    }
+    let mut fb = base.clone();
+    Overlay::new(&mut fb).toast("SAVED TO SLOT 2");
+    check_frame("overlay-toast", &fb);
+    let mut fb = base.clone();
+    let mut m = PauseMenu { sel: 0, mode: Mode::Main, page: 0, slot_sel: 0, message: None };
+    m.show_message("NOTHING IN SLOT 4", now);
+    m.draw(&mut Overlay::new(&mut fb), &slots, now);
+    check_frame("overlay-message", &fb);
+    check("overlay-thumb", frame_hash(&thumb_from_frame(&base)));
+}
+
+#[test]
+fn pinned_window_blits() {
+    use crate::window::{frame_blend, scale_into_at, scanlines, Shape};
+    let lut = crate::pixels::lut();
+    check("window-lut", u32_hash(lut));
+    let fb = test_frame(3);
+    let (w, h) = (1280usize, 800usize);
+    let mut out = vec![0x141414u32; w * h];
+    scale_into_at(&fb, lut, 3, Shape::default(), &mut out, w, 256, 40);
+    check("window-scale3", u32_hash(&out));
+    scanlines(&mut out, w, 256, 40, 3, 768, 720);
+    check("window-scanlines", u32_hash(&out));
+    let mut prev = vec![0x00FF00FFu32; w * h];
+    frame_blend(&mut out, &mut prev);
+    check("window-frame-blend", u32_hash(&out));
+    let mut out = vec![0x141414u32; w * h];
+    let shape = Shape { crop: true, aspect_8_7: true };
+    let (pw, ph) = shape.size_at(3);
+    scale_into_at(&fb, lut, 3, shape, &mut out, w, (w as i32 - pw as i32) / 2, (h as i32 - ph as i32) / 2);
+    check("window-crop-8-7", u32_hash(&out));
+}
+
+#[test]
+fn pinned_slot_file() {
+    let fb = test_frame(5);
+    let bytes = crate::glue::NES_SLOTS.encode(27_400, 1_790_000_000, 458, &fb, b"core state body");
+    assert_eq!(&bytes[..4], b"NESL");
+    // The emulator version string sits at byte 38 and moves header_len (bytes 8..12) with its
+    // length; both follow the release, so they are checked here and left out of the hash.
+    let name = env!("CARGO_PKG_VERSION").as_bytes();
+    assert_eq!(&bytes[36..38], &(name.len() as u16).to_le_bytes());
+    assert_eq!(&bytes[38..38 + name.len()], name);
+    let header_len = u32::from_le_bytes(bytes[8..12].try_into().unwrap()) as usize;
+    assert_eq!(header_len, 38 + name.len() + SCREEN_W * SCREEN_H * 2);
+    let mut stable = bytes[..8].to_vec();
+    stable.extend_from_slice(&bytes[12..36]);
+    stable.extend_from_slice(&bytes[38 + name.len()..]);
+    check("slot-file", hash_bytes(&stable));
+}
+
+#[test]
+fn pinned_settings_file() {
+    use crate::settings::Settings;
+    use std::path::PathBuf;
+    let dir = std::env::temp_dir().join(format!("crabapple-pin-settings-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let src = dir.join("in.toml");
+    // an unknown key and table survive; a bad value falls back to its default
+    std::fs::write(&src, "volume = 99\nfilter = \"scanlines\"\nfuture_key = \"kept\"\n\n[future_table]\nx = 1\n").unwrap();
+    let mut s = Settings::load(&src);
+    s.library_folders = vec![PathBuf::from("C:/Games"), PathBuf::from("D:/Emulation/NES")];
+    s.audio_device = Some("Speakers (Realtek Audio)".into());
+    s.window = Some((1280, 800));
+    let out = dir.join("settings.toml");
+    s.save(&out).unwrap();
+    let text = std::fs::read_to_string(&out).unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(text, SETTINGS_TOML, "settings.toml changed:\n{text}");
+}
+
+const SETTINGS_TOML: &str = r#"# Crabapple settings. Edited by the Settings screen; unknown keys are kept.
+audio = "on"
+audio_device = "Speakers (Realtek Audio)"
+autosave_frames = 60
+crop_overscan = false
+ff_limit = "x4"
+filter = "scanlines"
+future_key = "kept"
+library_folders = [
+    "C:/Games",
+    "D:/Emulation/NES",
+]
+pacing = "audio_clocked"
+picture = "largest"
+pixel_aspect = "square"
+volume = 10
+window = [
+    1280,
+    800,
+]
+
+[future_table]
+x = 1
+
+[gamepad]
+A = "South"
+B = "East"
+DOWN = "D↓"
+LEFT = "D←"
+RIGHT = "D→"
+SELECT = "Select"
+START = "Start"
+UP = "D↑"
+
+[hotkeys]
+fast_forward = "Tab"
+
+[hotkeys.keys]
+bench = "F12"
+dump_io = "F10"
+frame_step = "N"
+load_state = "F3"
+pause = "P"
+reset = "F4"
+save_now = "F5"
+save_state = "F1"
+save_states = "F2"
+screenshot = "F11"
+
+[keymap]
+A = "Z"
+B = "X"
+DOWN = "↓"
+LEFT = "←"
+RIGHT = "→"
+SELECT = "R Shift"
+START = "Enter"
+UP = "↑"
+
+[keymap_p2]
+A = "G"
+B = "F"
+DOWN = "S"
+LEFT = "A"
+RIGHT = "D"
+SELECT = "1"
+START = "2"
+UP = "W"
+"#;
