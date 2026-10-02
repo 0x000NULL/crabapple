@@ -18,6 +18,9 @@ use crate::mappers::Mapper;
 pub const SCREEN_W: usize = 256;
 pub const SCREEN_H: usize = 240;
 
+/// Dots from a $2007 read until its buffer refill lands.
+const FILL_DOTS: u8 = 4;
+
 /// Frames (~600 ms) after which an un-refreshed open-bus bit decays to 0.
 const DECAY_FRAMES: u32 = 36;
 
@@ -43,6 +46,8 @@ pub struct Ppu {
     pub fine_x: u8,
     pub w: bool,
     read_buf: u8,
+    /// Pending $2007 buffer refill: (address, dots left).
+    fill: Option<(u16, u8)>,
 
     // Open bus (the PPU's I/O data latch) and per-bit refresh frame.
     io_db: u8,
@@ -124,6 +129,7 @@ impl Ppu {
             fine_x: 0,
             w: false,
             read_buf: 0,
+            fill: None,
             io_db: 0,
             decay: [0; 8],
             scanline: 0,
@@ -250,8 +256,12 @@ impl Ppu {
                     self.refresh(p, 0x3F);
                     self.io_db
                 } else {
+                    // The buffer refill is an internal fetch that completes a few dots later, from
+                    // whatever address is on the bus then. A second read before that returns the
+                    // stale buffer again and moves the fetch to its own address
+                    // (dmc_dma_during_read4/double_2007_read).
                     let out = self.read_buf;
-                    self.read_buf = mapper.ppu_read(addr, &mut self.ciram);
+                    self.fill = Some((addr, FILL_DOTS));
                     self.refresh(out, 0xFF);
                     out
                 };
@@ -398,6 +408,14 @@ impl Ppu {
     // ---- the dot --------------------------------------------------------------------------------
 
     pub fn tick(&mut self, mapper: &mut dyn Mapper) {
+        if let Some((addr, d)) = self.fill {
+            if d <= 1 {
+                self.read_buf = mapper.ppu_read(addr, &mut self.ciram);
+                self.fill = None;
+            } else {
+                self.fill = Some((addr, d - 1));
+            }
+        }
         let line = self.scanline;
         let dot = self.dot;
         let visible = line < 240;

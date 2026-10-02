@@ -32,6 +32,8 @@ pub struct Bus {
     pub ppu_master: u64,
     pub timing: Timing,
     oam_dma: Option<u8>,
+    /// CPU cycle of the last read of $4016 / $4017.
+    pad_read_cycle: [u64; 2],
     /// Debug: log writes to $6000-$7FFF? (unused by default)
     pub region: Region,
 }
@@ -41,7 +43,7 @@ impl Bus {
         Bus {
             ram: [0; 0x800],
             ppu: Ppu::new(region),
-            apu: Apu::new(),
+            apu: Apu::new(region),
             mapper,
             pads: Controllers::default(),
             open_bus: 0,
@@ -50,6 +52,7 @@ impl Bus {
             ppu_master: 0,
             timing: Timing::for_region(region),
             oam_dma: None,
+            pad_read_cycle: [u64::MAX - 1; 2],
             region,
         }
     }
@@ -105,7 +108,10 @@ impl Bus {
                 return s | (self.open_bus & 0x20);
             }
             0x4016 | 0x4017 => {
-                let bit = self.pads.read((addr - 0x4016) as usize);
+                let p = (addr - 0x4016) as usize;
+                let clock = self.pad_read_cycle[p].wrapping_add(1) != self.cycles;
+                self.pad_read_cycle[p] = self.cycles;
+                let bit = self.pads.read(p, clock);
                 bit | (self.open_bus & 0xE0)
             }
             0x4000..=0x401F => self.open_bus,
@@ -128,17 +134,52 @@ impl Bus {
         }
     }
 
-    /// OAM DMA: one halt cycle, one alignment cycle when the halt lands on an odd cycle, then 256
-    /// read/write pairs. The halt and alignment cycles re-read the CPU's pending address.
-    fn run_oam_dma(&mut self, page: u8, pending_addr: u16) {
+    /// DMA engine (nesdev wiki "DMA"), entered from a CPU read cycle when OAM or DMC DMA is
+    /// pending. The first cycle is the halt: it repeats the CPU's read of `pending_addr`, as do any
+    /// later idle cycles. DMC needs one cycle after the halt (its dummy cycle) and then reads its
+    /// byte on a get cycle. OAM alternates get (read) and put (write $2004) cycles, 256 times.
+    /// A DMC fetch during OAM DMA takes a get cycle from it; OAM then realigns.
+    fn run_dma(&mut self, pending_addr: u16) {
+        let mut oam = self.oam_dma.take().map(|p| ((p as u16) << 8, 0u16, None::<u8>));
+        // Halt cycle.
         self.cycle_read(pending_addr);
-        if self.cycles & 1 == 1 {
-            self.cycle_read(pending_addr);
-        }
-        let base = (page as u16) << 8;
-        for i in 0..256u16 {
-            let v = self.cycle_read(base | i);
-            self.cycle_write(0x2004, v);
+        let mut dmc_dummy_done = false;
+        loop {
+            let dmc = self.apu.dmc.dma_request;
+            if !dmc && oam.is_none() {
+                break;
+            }
+            let get = self.cycles & 1 == 1;
+            if dmc && dmc_dummy_done && get {
+                let a = self.apu.dmc.addr;
+                let v = self.cycle_read(a);
+                self.apu.dmc.dma_complete(v);
+                dmc_dummy_done = false;
+                continue;
+            }
+            if dmc {
+                dmc_dummy_done = true;
+            }
+            match oam.as_mut() {
+                Some((base, i, latch)) => {
+                    if get {
+                        let v = self.cycle_read(*base | *i);
+                        *latch = Some(v);
+                    } else if let Some(v) = latch.take() {
+                        self.cycle_write(0x2004, v);
+                        *i += 1;
+                        if *i == 256 {
+                            oam = None;
+                        }
+                    } else {
+                        // Alignment: OAM can only start (or resume) on a get cycle.
+                        self.cycle_read(pending_addr);
+                    }
+                }
+                None => {
+                    self.cycle_read(pending_addr);
+                }
+            }
         }
     }
 
@@ -175,8 +216,8 @@ impl Bus {
 impl CpuBus for Bus {
     #[inline]
     fn read(&mut self, addr: u16) -> u8 {
-        if let Some(page) = self.oam_dma.take() {
-            self.run_oam_dma(page, addr);
+        if self.oam_dma.is_some() || self.apu.dmc.dma_request {
+            self.run_dma(addr);
         }
         self.cycle_read(addr)
     }

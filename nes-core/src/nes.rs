@@ -80,6 +80,7 @@ impl Nes {
     /// Press the reset button.
     pub fn reset(&mut self) {
         self.bus.ppu.reset();
+        self.bus.apu.reset();
         self.cpu.request_reset();
         self.cpu.step(&mut self.bus);
     }

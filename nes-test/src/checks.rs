@@ -85,9 +85,22 @@ pub fn resolve_rom_path(p: &str) -> Result<PathBuf> {
 /// Run up to `frames` frames applying `script`, then evaluate `check`. Blargg-protocol ROMs stop
 /// as soon as they report a final status.
 pub fn run_and_check(nes: &mut Nes, frames: u32, script: &InputScript, check: Check, expect: Option<&str>) -> Result<RunOutcome> {
+    run_and_check_capture(nes, frames, script, check, expect, None)
+}
+
+/// `run_and_check`, appending every audio sample to `capture` when given.
+pub fn run_and_check_capture(
+    nes: &mut Nes,
+    frames: u32,
+    script: &InputScript,
+    check: Check,
+    expect: Option<&str>,
+    mut capture: Option<&mut Vec<[i16; 2]>>,
+) -> Result<RunOutcome> {
     let mut audio_frames = 0;
     let mut audio = Vec::new();
     let mut reset_at: Option<u32> = None;
+    let mut reset_done = false;
     let mut done_at = None;
     let mut ran = 0;
     for f in 0..frames {
@@ -100,8 +113,12 @@ pub fn run_and_check(nes: &mut Nes, frames: u32, script: &InputScript, check: Ch
             }
         }
         if reset_at == Some(f) {
+            if std::env::var_os("NES_DEBUG_RESET").is_some() {
+                eprintln!("reset at frame {f}: {}", cpu_state_line(nes));
+            }
             nes.reset();
             reset_at = None;
+            reset_done = true;
         }
         let stop = nes.run_frame();
         ran = f + 1;
@@ -110,14 +127,21 @@ pub fn run_and_check(nes: &mut Nes, frames: u32, script: &InputScript, check: Ch
         if audio_active(&audio) {
             audio_frames += 1;
         }
+        if let Some(c) = capture.as_deref_mut() {
+            c.extend_from_slice(&audio);
+        }
         if check == Check::Nestest {
             return Err(anyhow!("nestest is checked with --check nestest through nestest::run, not frames"));
         }
         if matches!(check, Check::Auto | Check::Blargg) {
+            if reset_done && blargg_status(nes) != Some(0x81) {
+                reset_done = false;
+            }
             match blargg_status(nes) {
                 Some(0x80) => {}
                 Some(0x81) => {
-                    if reset_at.is_none() {
+                    // One press per request: re-arm only after the status has moved off $81.
+                    if reset_at.is_none() && !reset_done {
                         // "at least 100 ms": six frames.
                         reset_at = Some(f + 7);
                     }

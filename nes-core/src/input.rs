@@ -63,13 +63,18 @@ impl Controllers {
         }
     }
 
-    /// One read of port `p` (0 or 1): returns bit 0 of the serial data.
-    pub fn read(&mut self, p: usize) -> u8 {
+    /// One read of port `p` (0 or 1): returns bit 0 of the serial data. `clock` is false when
+    /// the previous CPU cycle also read this port: the pad is clocked by the port's /OE line,
+    /// which stays asserted across back-to-back reads, so they shift only once (DMC DMA's
+    /// repeated reads; dmc_dma_during_read4/dma_4016_read).
+    pub fn read(&mut self, p: usize, clock: bool) -> u8 {
         if self.strobe {
             return self.buttons[p].0 & 1;
         }
         let bit = self.shift[p] & 1;
-        self.shift[p] = 0x80 | (self.shift[p] >> 1);
+        if clock {
+            self.shift[p] = 0x80 | (self.shift[p] >> 1);
+        }
         bit
     }
 
@@ -92,7 +97,7 @@ mod tests {
         c.buttons[0] = Buttons(Buttons::A | Buttons::START | Buttons::RIGHT);
         c.write_strobe(1);
         c.write_strobe(0);
-        let bits: Vec<u8> = (0..10).map(|_| c.read(0)).collect();
+        let bits: Vec<u8> = (0..10).map(|_| c.read(0, true)).collect();
         assert_eq!(bits, [1, 0, 0, 1, 0, 0, 0, 1, 1, 1]);
     }
 }

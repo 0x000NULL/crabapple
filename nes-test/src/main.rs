@@ -3,7 +3,7 @@
 use anyhow::{anyhow, Result};
 use clap::Parser;
 use nes_core::Region;
-use nes_test::checks::{run_and_check, CheckResult};
+use nes_test::checks::{run_and_check_capture, CheckResult};
 use nes_test::golden::{stanza, Check};
 use nes_test::input_script::InputScript;
 use std::io::Write;
@@ -94,7 +94,9 @@ fn run(a: Args) -> Result<bool> {
         None => InputScript::default(),
     };
     let frames = if a.trace.is_some() { 0 } else { a.frames };
-    let mut out = run_and_check(&mut nes, frames, &script, a.check, a.expect.as_deref())?;
+    let mut pcm = Vec::new();
+    let cap = if a.pcm.is_some() { Some(&mut pcm) } else { None };
+    let mut out = run_and_check_capture(&mut nes, frames, &script, a.check, a.expect.as_deref(), cap)?;
     println!("frames={}", out.frames);
     println!("fb_hash={:016x}", out.hash);
     println!("cpu: {}", out.cpu_state);
@@ -103,9 +105,8 @@ fn run(a: Args) -> Result<bool> {
         println!("png: {}", p.display());
     }
     if let Some(p) = &a.pcm {
-        let mut s = Vec::new();
-        nes.drain_audio(&mut s);
-        nes_test::write_wav(p, &s, nes.audio_rate())?;
+        nes_test::write_wav(p, &pcm, nes.audio_rate())?;
+        println!("pcm: {} samples -> {}", pcm.len(), p.display());
     }
     if let Some(g) = &a.golden {
         let want = u64::from_str_radix(g.trim_start_matches("0x"), 16)?;

@@ -88,12 +88,15 @@ frames = 3000
 [[rom]]
 path = "nes-test-roms/instr_timing/rom_singles/1-instr_timing.nes"
 check = "blargg"
-skip = "needs the APU length counter (M4)"
 
 [[rom]]
 path = "nes-test-roms/instr_timing/rom_singles/2-branch_timing.nes"
 check = "blargg"
-skip = "needs the APU length counter (M4)"
+
+[[rom]]
+path = "nes-test-roms/instr_timing/instr_timing.nes"
+check = "blargg"
+frames = 3000
 
 # ---- CPU: misc ----
 
@@ -112,7 +115,11 @@ check = "blargg"
 [[rom]]
 path = "nes-test-roms/instr_misc/rom_singles/04-dummy_reads_apu.nes"
 check = "blargg"
-skip = "needs the APU (M4)"
+
+[[rom]]
+path = "nes-test-roms/instr_misc/instr_misc.nes"
+check = "blargg"
+frames = 3000
 
 [[rom]]
 path = "nes-test-roms/cpu_dummy_writes/cpu_dummy_writes_oam.nes"
@@ -323,3 +330,164 @@ path = "nes-test-roms/blargg_ppu_tests_2005.09.15b/power_up_palette.nes"
 check = "none"
 frames = 300
 skip = "console-specific power-up palette (see COMPAT.md)"
+
+# ---- CPU interrupts / reset ----
+
+[[rom]]
+path = "nes-test-roms/cpu_interrupts_v2/rom_singles/1-cli_latency.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/cpu_interrupts_v2/rom_singles/2-nmi_and_brk.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/cpu_interrupts_v2/rom_singles/3-nmi_and_irq.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/cpu_interrupts_v2/rom_singles/4-irq_and_dma.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/cpu_interrupts_v2/rom_singles/5-branch_delays_irq.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/cpu_reset/ram_after_reset.nes"
+check = "blargg"
+frames = 2000
+
+[[rom]]
+path = "nes-test-roms/cpu_reset/registers.nes"
+check = "blargg"
+frames = 2000
+
+# ---- M4: APU ----
+
+[[rom]]
+path = "nes-test-roms/apu_test/rom_singles/1-len_ctr.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/apu_test/rom_singles/2-len_table.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/apu_test/rom_singles/3-irq_flag.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/apu_test/rom_singles/4-jitter.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/apu_test/rom_singles/5-len_timing.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/apu_test/rom_singles/6-irq_flag_timing.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/apu_test/rom_singles/7-dmc_basics.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/apu_test/rom_singles/8-dmc_rates.nes"
+check = "blargg"
+frames = 3000
+
+[[rom]]
+path = "nes-test-roms/apu_test/apu_test.nes"
+check = "blargg"
+frames = 4000
+
+[[rom]]
+path = "nes-test-roms/apu_reset/4015_cleared.nes"
+check = "blargg"
+frames = 2000
+
+[[rom]]
+path = "nes-test-roms/apu_reset/4017_timing.nes"
+check = "blargg"
+frames = 2000
+
+[[rom]]
+path = "nes-test-roms/apu_reset/4017_written.nes"
+check = "blargg"
+frames = 2000
+
+[[rom]]
+path = "nes-test-roms/apu_reset/irq_flag_cleared.nes"
+check = "blargg"
+frames = 2000
+
+[[rom]]
+path = "nes-test-roms/apu_reset/len_ctrs_enabled.nes"
+check = "blargg"
+frames = 2000
+
+[[rom]]
+path = "nes-test-roms/apu_reset/works_immediately.nes"
+check = "blargg"
+frames = 2000
+
+[[rom]]
+path = "nes-test-roms/dmc_dma_during_read4/dma_2007_read.nes"
+check = "none"
+frames = 300
+golden = "1549c456338e2f66"
+note = "screen result reviewed: CRC 5E3DF9C4, one of the two documented results"
+
+[[rom]]
+path = "nes-test-roms/dmc_dma_during_read4/dma_2007_write.nes"
+check = "none"
+frames = 300
+golden = "92485f43a0ac2897"
+note = "screen result reviewed: Passed"
+
+[[rom]]
+path = "nes-test-roms/dmc_dma_during_read4/dma_4016_read.nes"
+check = "none"
+frames = 300
+golden = "d4e54ce59cc7d408"
+note = "screen result reviewed: Passed: 08 08 07 08 08"
+
+[[rom]]
+path = "nes-test-roms/dmc_dma_during_read4/double_2007_read.nes"
+check = "none"
+frames = 300
+golden = "0603270806834c48"
+note = "screen result reviewed: CRC 85CFD627, one of the four documented results"
+
+[[rom]]
+path = "nes-test-roms/dmc_dma_during_read4/read_write_2007.nes"
+check = "none"
+frames = 300
+golden = "7320b057bb2684d8"
+note = "screen result reviewed: Passed"
+
+[[rom]]
+path = "nes-test-roms/sprdma_and_dmc_dma/sprdma_and_dmc_dma.nes"
+check = "blargg"
+frames = 3000
+skip = "M7: DMC/OAM DMA overlap cycle counts (see COMPAT.md)"
+
+[[rom]]
+path = "nes-test-roms/sprdma_and_dmc_dma/sprdma_and_dmc_dma_512.nes"
+check = "blargg"
+frames = 3000
+skip = "M7: DMC/OAM DMA overlap cycle counts (see COMPAT.md)"
