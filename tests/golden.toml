@@ -588,3 +588,19 @@ check = "blargg-old"
 frames = 600
 submapper = 4
 note = "MMC3A, selected as NES 2.0 submapper 4"
+
+# ---- M8: MMC5 (visual demos, screens reviewed) ----
+
+[[rom]]
+path = "nes-test-roms/exram/mmc5exram.nes"
+check = "none"
+frames = 180
+golden = "0d04e416c3d76373"
+note = "copper bars driven by code executing from ExRAM"
+
+[[rom]]
+path = "nes-test-roms/mmc5test_v2/mmc5test.nes"
+check = "none"
+frames = 180
+golden = "6427786455d82c1d"
+note = "CHR bank test menu renders with correct banks"

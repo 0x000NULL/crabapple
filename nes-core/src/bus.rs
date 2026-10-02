@@ -143,8 +143,9 @@ impl Bus {
         let phase = if read { self.timing.read_phase } else { self.timing.write_phase };
         self.master += self.timing.cpu_div - phase;
         self.run_ppu();
-        self.apu.tick();
         self.mapper.cpu_clock();
+        self.apu.expansion = self.mapper.audio();
+        self.apu.tick();
         self.cycles += 1;
     }
 
@@ -190,7 +191,10 @@ impl Bus {
         self.open_bus = v;
         match addr {
             0x0000..=0x1FFF => self.ram[addr as usize & 0x7FF] = v,
-            0x2000..=0x3FFF => self.ppu.write_reg(addr, v, self.mapper.as_mut()),
+            0x2000..=0x3FFF => {
+                self.mapper.ppu_reg_write(addr & 7, v);
+                self.ppu.write_reg(addr, v, self.mapper.as_mut())
+            }
             0x4014 => self.oam_dma = Some(v),
             0x4016 => self.out4016 = v,
             0x4000..=0x4017 => self.apu.write(addr, v),

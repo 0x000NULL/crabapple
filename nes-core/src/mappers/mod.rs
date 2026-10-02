@@ -7,13 +7,15 @@
 //! - `ppu_read`/`ppu_write` see $0000-$3EFF (palette accesses never reach the cartridge). They are
 //!   called for every real PPU memory fetch, so boards that watch PPU A12 (MMC3) see each one.
 //! - `ppu_addr` is called when the PPU puts an address on its bus without a fetch ($2006 writes).
-//! - `cpu_clock` runs once per CPU cycle (cycle-counting IRQs, M2 filters).
+//! - `cpu_clock` runs once per CPU cycle (cycle-counting IRQs, M2 filters, expansion audio).
+//! - `ppu_reg_write` sees CPU writes to $2000-$3FFF; `audio` feeds the APU mixer each cycle.
 //! - Mappers are built from the header's mapper and submapper numbers only (`build`).
 
 mod board;
 mod mmc1;
 mod mmc2;
 mod mmc3;
+mod mmc5;
 mod nrom;
 mod simple;
 
@@ -31,6 +33,12 @@ pub trait Mapper: Send {
     fn ppu_peek(&self, addr: u16, ciram: &[u8; 0x800]) -> u8;
     fn ppu_write(&mut self, addr: u16, v: u8, ciram: &mut [u8; 0x800]);
     fn ppu_addr(&mut self, _addr: u16) {}
+    /// The CPU wrote a PPU register ($2000-$3FFF, reg = addr & 7); MMC5 snoops $2000/$2001.
+    fn ppu_reg_write(&mut self, _reg: u16, _v: u8) {}
+    /// Expansion audio level this cycle, in the APU mixer's units (0.0 when the board has none).
+    fn audio(&self) -> f32 {
+        0.0
+    }
     fn cpu_clock(&mut self) {}
     fn irq(&self) -> bool {
         false
@@ -54,6 +62,7 @@ pub fn build(cart: Cartridge) -> Result<Box<dyn Mapper>, CoreError> {
         2 => Box::new(simple::Simple::new(board, simple::Kind::UxRom)),
         3 => Box::new(simple::Simple::new(board, simple::Kind::CnRom)),
         4 => Box::new(mmc3::Mmc3::new(board)),
+        5 => Box::new(mmc5::Mmc5::new(board)),
         7 => Box::new(simple::Simple::new(board, simple::Kind::AxRom)),
         9 => Box::new(mmc2::Mmc2::new(board, false)),
         10 => Box::new(mmc2::Mmc2::new(board, true)),
