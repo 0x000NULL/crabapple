@@ -68,6 +68,7 @@ reports only on screen: the frame was reviewed and its hash pinned.
 | 19 | Namco 163 | unit tests | 8-channel wavetable audio, mixed as the average of active channels |
 | 21, 22, 23, 25 | VRC2, VRC4 | unit tests | iNES 1.0 ORs both address-line candidates |
 | 24, 26 | VRC6a/b | unit tests | pulses + saw |
+| 16, 153, 159 | Bandai FCG / LZ93D50 (24C02 / SRAM / 24C01) | EEPROM unit tests; 18 of 19 library games boot | Famicom Jump II (153) jumps into empty SRAM at $7E6A and BRK-loops: a pointer read through the PRG outer bank is suspect (the outer bank is taken from the last-written $0-$3 register) |
 | 69 | FME-7 / 5B | unit tests | 5B PSG with log volume |
 | 85 | VRC7 | unit tests | **FM audio is an approximate model** (float sines, dB envelopes), not bit-exact; the patch table is the wiki's hardware dump |
 

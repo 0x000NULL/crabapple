@@ -11,6 +11,7 @@
 //! - `ppu_reg_write` sees CPU writes to $2000-$3FFF; `audio` feeds the APU mixer each cycle.
 //! - Mappers are built from the header's mapper and submapper numbers only (`build`).
 
+mod bandai;
 mod board;
 mod discrete;
 mod fme7;
@@ -50,6 +51,9 @@ pub trait Mapper: Send {
     fn irq(&self) -> bool {
         false
     }
+    /// Battery data was just loaded into `board().prg_ram` (boards whose save lives elsewhere,
+    /// such as an EEPROM, copy it in here).
+    fn save_loaded(&mut self) {}
     fn board(&self) -> &Board;
     fn board_mut(&mut self) -> &mut Board;
     /// Board-specific registers for savestates (the `Board` is saved separately).
@@ -82,6 +86,7 @@ pub fn build(cart: Cartridge) -> Result<Box<dyn Mapper>, CoreError> {
         85 => Box::new(vrc7::Vrc7::new(board)),
         66 => Box::new(simple::Simple::new(board, simple::Kind::GxRom)),
         34 | 71 | 79 | 87 | 140 | 146 | 180 => Box::new(discrete::Discrete::new(board, id)),
+        16 | 153 | 159 => Box::new(bandai::Bandai::new(board, id)),
         _ => return Err(CoreError::UnsupportedMapper(id)),
     })
 }

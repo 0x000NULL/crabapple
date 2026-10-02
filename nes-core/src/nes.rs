@@ -128,6 +128,7 @@ impl Nes {
         let n = data.len().min(b.prg_ram.len());
         b.prg_ram[..n].copy_from_slice(&data[..n]);
         b.dirty = false;
+        self.bus.mapper.save_loaded();
     }
 
     /// True once after battery RAM changed.
