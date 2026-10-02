@@ -22,17 +22,61 @@ $env:NES_TESTS_DIR = "$PWD\tools\tests"
 cargo test --workspace
 ```
 
-Run a ROM headless and dump the last frame:
+Linux builds need the ALSA and udev headers (`libasound2-dev libudev-dev`).
+
+## Running
 
 ```powershell
+cargo run --release -p nes-frontend                       # the library (./Games, or Settings › System)
+cargo run --release -p nes-frontend -- game.nes           # straight into a game (.nes or .zip)
+cargo run --release -p nes-frontend -- --library D:\Roms  # an extra library folder for this run
+cargo run --release -p nes-frontend -- game.nes --scale 3 # a 768 x 720 window
+cargo run --release -p nes-frontend -- game.nes --mute    # or --no-audio (wall-clock pacing)
+cargo run --release -p nes-frontend -- game.nes --bench 1200   # headless speed: frames per second
 cargo run --release -p nes-frontend -- --headless --frames 600 --dump-screen out.png game.nes
 ```
+
+`--headless` runs without a window through the same harness as `nes-test` and exits 0 on a
+pass, 1 on a fail and 2 on an error.
+
+The player is the Fruit Basket frontend Strawberry uses (the shared
+[fruit-basket](https://github.com/0x000NULL/fruit-basket) crates): a library of cartridges with
+title-screen labels, the game on a dark letterbox at whole-number scales, a pause menu drawn in
+the picture, eight save-state slots per game, settings laid out as a manual, and a developer
+bench. Battery saves go to `<rom>.sav` and states to `<rom>.s1.state` … `.s8.state`, beside the
+ROM. Settings live in `<config dir>/crabapple/settings.toml`.
+
+| Player 1 | Player 2 | NES |
+|---|---|---|
+| Z | G | A |
+| X | F | B |
+| Right Shift | 1 | SELECT |
+| Enter | 2 | START |
+| arrows | W A S D | D-pad |
+
+Gamepads: South = A, East = B, Start, Select, the D-pad and the left stick. The first pad
+connected is player 1, the second player 2 (`gamepad_ports` in the settings file pins pads by
+UUID). Everything is rebindable in Settings.
+
+| Key | Does |
+|---|---|
+| Esc / P | pause menu (resume, save and load states, reset, settings, bench, quit) |
+| Tab (hold) | fast-forward |
+| F1 / F3 | save / load the current slot |
+| F2 | the save states screen |
+| F4 | reset |
+| F5 | write the `.sav` now |
+| N | advance one frame while paused |
+| F11 | screenshot beside the ROM |
+| F10 / F12 | dump the registers / the developer bench |
+
+![The library](docs/screenshots/window-library.png)
 
 ## Layout
 
 - `nes-core`: the emulator. It has no I/O and no dependencies by default.
 - `nes-test`: the headless harness (`nes-test` CLI and the `cargo test` ROM driver).
-- `nes-frontend`: the `crabapple` player.
+- `nes-frontend`: the `crabapple` player, on the fruit-basket crates.
 
 ## Name and mark
 

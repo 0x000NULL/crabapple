@@ -50,5 +50,53 @@ all fit the same interface. `ppu_read` runs for every real PPU fetch, which is w
 
 Battery PRG-RAM goes to `<rom>.sav` beside the ROM (`nes_test::save_path_for`). Savestates use
 magic `NESS` plus a u32 `STATE_VERSION`, then bincode, and refuse a version mismatch, as in
-Strawberry. Their machine-level API arrives in M9. The CPU, PPU and board already derive serde
-behind the `savestate` feature, with ROM images skipped and re-adopted from the live machine.
+Strawberry. `Nes::save_state` / `load_state` are the machine-level API; the CPU, PPU and board
+derive serde behind the `savestate` feature, with ROM images skipped and re-adopted from the
+live machine.
+
+## Frontend
+
+`nes-frontend` (bin `crabapple`) is Strawberry's frontend on the shared fruit-basket v0.1.0
+crates: `basket-ui` (tokens, canvas, text, widgets, drawings, mark, fmt, input) and
+`basket-app` (audio, pacing, saves, slots, prefs, library, pads, icon); `build.rs` embeds
+`docs/branding/icons/crabapple.ico` through `basket-build`. `main.rs` imports them under
+Strawberry's module names (`crate::ui`, `crate::slots`, ...), so the two apps read alike. The
+seams between the generic half and the NES half:
+
+- `config::SCREEN` (256x240) and `pixels::lut()`, the colour table `Canvas::blit_indexed` and
+  the window's fast path index by `texel & 0x7FFF`: 0..512 the game palette
+  (`nes_test::palette::table()`, index | emphasis << 6), 512..1024 the same dimmed behind the
+  pause menu (`I - I*9/16`), 1024..1536 in grey (a slot that cannot load), 1536..1542 the six
+  Pixel-palette colours. The overlay therefore draws texels into a copy of the frame and never
+  needs RGB; the core's frame buffer is never touched.
+- `input::NES_BUTTONS`, a `ButtonSet` in `Buttons` bit order with `MenuRoles` A confirm, B back,
+  SELECT / START previous / next page (START also starts). Player 1 and player 2 each have a
+  `KeyMap` (`[keymap]`, `[keymap_p2]`); every gamepad shares one `PadMap` (`[gamepad]`) and
+  `basket_app::pads` gives each pad a port (`Ports::Assigned { count: 2 }`, `gamepad_ports`
+  first, then connection order). `Video::gather_input` packs player 2's byte into the high byte
+  of `UiInput::game_mask`; `Session::set_buttons` hands the two bytes to `Nes::set_buttons`.
+- `glue::Machine<'a>(&'a mut Nes)` implements `SaveRam` (battery PRG-RAM to `<rom>.sav`) and
+  `Snapshot`; `glue::NES_SLOTS` is the slot format: magic `NESL`, `STATE_VERSION`, a 256x240
+  picture of texels, then `Nes::save_state()`, in `<rom stem>.s<N>.state` (eight slots).
+- `glue::NesPlatform` is the library's console: `.nes` / `.zip`, `Cartridge::parse` plus
+  `mappers::build` (an unsupported board is listed as unreadable), code = CRC32 as 8 hex digits,
+  save `battery` / `none`, the title from the file name, slot art, and title captures run
+  headless for 600 frames into `<cache dir>/crabapple/captures/`.
+- Pacing: `Nes::bus.timing.fps(region)` (60.0988 Hz NTSC) with basket-app's audio-clocked
+  period (+-2 % from the ring's fill) at the APU's 48 kHz.
+- Branding: `brand.rs` holds the mark (`docs/branding/logo/crabapple-mark.svg` through
+  `basket_ui::mark`, whole-number scales only), the icons, and the NES drawings in
+  `docs/gui/drawings/` (the Library's television with the picture at 1x, the Settings
+  controller, the grease-pencil ring stretched to a 256x240 frame).
+
+Screens are Strawberry's: Library (01), Game with the pause overlay (02; RESET added), Save
+states (03), Settings (04; a player toggle on the Controls page, overscan and pixel-shape
+items), Bench (D; the game at 2x, palette RAM, PPU registers, five channel meters with mute
+ticks on `Apu::mute`, CPU registers and the current instruction in nestest form). The overlay
+is laid out in 256x240 and keeps 16 lines clear at the top and the bottom, so a cropped
+overscan (8 lines each way) never hides it. The 8:7 pixel aspect stretches each line by
+repeating whole columns; rows stay whole-number scaled. `--headless` keeps the harness path
+(`nes_test::checks::run_and_check`).
+
+`src/pinned.rs` pins xxh3 hashes of every screen, the overlay, the blits and the slot bytes,
+plus the exact `settings.toml`, from synthetic inputs and a frozen clock.

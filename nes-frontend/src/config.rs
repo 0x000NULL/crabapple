@@ -1,0 +1,101 @@
+//! Command line and fixed tuning constants.
+
+use clap::Parser;
+use nes_core::Region;
+use std::path::PathBuf;
+use std::time::Duration;
+
+/// The product name: window title, settings header, docs.
+pub const APP_NAME: &str = "Crabapple";
+
+/// Screen dimensions.
+pub const SCREEN_W: usize = nes_core::SCREEN_W;
+pub const SCREEN_H: usize = nes_core::SCREEN_H;
+pub const SCREEN: crate::ui::Screen = crate::ui::Screen { w: SCREEN_W as u32, h: SCREEN_H as u32 };
+/// Lines hidden at the top and at the bottom when the overscan is cropped.
+pub const OVERSCAN: usize = 8;
+
+/// Emulated frame rate of a region (NTSC 60.0988 Hz, PAL and Dendy 50.007 Hz).
+pub fn fps(region: Region) -> f64 {
+    nes_core::timing::Timing::for_region(region).fps(region)
+}
+
+/// One emulated frame of wall time.
+pub fn frame_period(region: Region) -> Duration {
+    Duration::from_secs_f64(1.0 / fps(region))
+}
+
+/// Audio ring buffer capacity (0.25 s); audio-clocked pacing keeps it near 0.05 s.
+pub const AUDIO_BUFFERING: crate::audio::Buffering = crate::audio::Buffering { ring_secs: 0.25, target_secs: 0.05 };
+/// Maximum relative speed adjustment applied by audio-clocked pacing (+-2%).
+pub const AUDIO_PACE_MAX_ADJUST: f64 = 0.02;
+
+/// Title bar refresh interval.
+pub const TITLE_REFRESH: Duration = Duration::from_millis(500);
+/// Minimum interval between window presents while fast-forwarding.
+pub const FAST_FORWARD_PRESENT: Duration = Duration::from_millis(16);
+
+#[derive(Parser, Debug, Clone)]
+#[command(name = "crabapple", about = "Crabapple, an NES emulator", version)]
+pub struct Cli {
+    /// ROM file: a .nes, or a .zip containing one. Without it the library opens.
+    pub rom: Option<PathBuf>,
+    /// Fixed picture scale (256x240 * N) and a window that fits it exactly; default: the
+    /// 1280x800 design size with the largest whole-number picture that fits.
+    #[arg(long, value_parser = clap::value_parser!(u32).range(1..=10))]
+    pub scale: Option<u32>,
+    /// Extra library folder (repeatable). The folder of a ROM given on the command line is
+    /// always included.
+    #[arg(long, value_name = "DIR")]
+    pub library: Vec<PathBuf>,
+    /// Do not open an audio device; pacing uses the wall clock only.
+    #[arg(long)]
+    pub no_audio: bool,
+    /// Open the audio device but output silence (pacing still follows the audio clock).
+    #[arg(long)]
+    pub mute: bool,
+    /// Run N frames headless, print fps and the framebuffer hash, then exit.
+    #[arg(long, value_name = "N")]
+    pub bench: Option<u32>,
+    /// Disable frame pacing: run as fast as the host allows.
+    #[arg(long)]
+    pub fullspeed: bool,
+    /// Quit after N emulated frames (automated smoke tests).
+    #[arg(long, hide = true, value_name = "N")]
+    pub exit_after: Option<u64>,
+    /// Run without a window: N frames (`--frames`), then print the frame hash and the test-ROM
+    /// result (the harness protocol of `nes-test`).
+    #[arg(long)]
+    pub headless: bool,
+    /// Frames to run headless.
+    #[arg(long, default_value_t = 600)]
+    pub frames: u32,
+    /// Headless: write the final frame as PNG.
+    #[arg(long, value_name = "PNG")]
+    pub dump_screen: Option<PathBuf>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn frame_period_matches_the_ntsc_rate() {
+        let ntsc = fps(Region::Ntsc);
+        assert!((ntsc - 60.0988).abs() < 1e-3, "{ntsc}");
+        let p = frame_period(Region::Ntsc);
+        assert!((p.as_secs_f64() - 1.0 / ntsc).abs() < 1e-9);
+        assert!((fps(Region::Pal) - 50.007).abs() < 1e-2, "{}", fps(Region::Pal));
+    }
+
+    #[test]
+    fn headless_command_line_parses() {
+        let c = Cli::parse_from(["crabapple", "--headless", "--frames", "60", "--dump-screen", "out.png", "rom.nes"]);
+        assert!(c.headless);
+        assert_eq!(c.frames, 60);
+        assert_eq!(c.dump_screen, Some(PathBuf::from("out.png")));
+        assert_eq!(c.rom, Some(PathBuf::from("rom.nes")));
+        let c = Cli::parse_from(["crabapple", "--bench", "1200", "--no-audio", "rom.nes"]);
+        assert_eq!((c.bench, c.no_audio, c.headless), (Some(1200), true, false));
+    }
+}

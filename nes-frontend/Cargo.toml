@@ -4,14 +4,30 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
-description = "Crabapple, the desktop player for nes-core. Until M3 (the fruit-basket UI crates) it runs headless only."
+description = "Crabapple, the desktop player for nes-core: library, window, audio, input, bench (pure Rust: minifb + cpal + gilrs, on the fruit-basket crates)."
 
 [[bin]]
 name = "crabapple"
 path = "src/main.rs"
 
 [dependencies]
+basket-app = { git = "https://github.com/0x000NULL/fruit-basket", tag = "v0.1.0" }
+basket-ui = { git = "https://github.com/0x000NULL/fruit-basket", tag = "v0.1.0" }
 nes-core = { path = "../nes-core", features = ["savestate"] }
 nes-test = { path = "../nes-test" }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
+minifb = "0.28"
+gilrs = "0.11"
+tiny-skia = "0.11"
+dirs = "6"
+toml = "0.8"
+serde = { version = "1", features = ["derive"] }
+png = "0.17"
+
+[dev-dependencies]
+basket-ui = { git = "https://github.com/0x000NULL/fruit-basket", tag = "v0.1.0", features = ["testing"] }
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
+
+[build-dependencies]
+basket-build = { git = "https://github.com/0x000NULL/fruit-basket", tag = "v0.1.0" }
