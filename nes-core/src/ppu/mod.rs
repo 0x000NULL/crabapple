@@ -88,6 +88,8 @@ pub struct Ppu {
     spr_hi: [u8; 8],
     spr_attr: [u8; 8],
     spr_x: [u8; 8],
+    /// Sprite unit mode: drawing (counter reached zero) or counting.
+    spr_drawing: [bool; 8],
 
     #[cfg_attr(feature = "savestate", serde(skip, default = "blank_fb"))]
     pub fb: Box<[u16]>,
@@ -161,6 +163,7 @@ impl Ppu {
             spr_hi: [0; 8],
             spr_attr: [0; 8],
             spr_x: [0xFF; 8],
+            spr_drawing: [false; 8],
             fb: vec![0; SCREEN_W * SCREEN_H].into_boxed_slice(),
             frame_done: false,
             nmi_out: false,
@@ -463,6 +466,10 @@ impl Ppu {
             }
         } else if visible && (1..=256).contains(&dot) {
             self.pixel_off();
+            self.sprite_units((dot - 1) as usize, false, 0);
+        }
+        if render && dot == 339 && (visible || pre) {
+            self.spr_drawing = [false; 8];
         }
 
         if line == self.vbl_line && dot == 1 {
@@ -667,9 +674,14 @@ impl Ppu {
     fn sprite_fetch(&mut self, mapper: &mut dyn Mapper, dot: u32) {
         let i = ((dot - 257) / 8) as usize;
         let phase = (dot - 257) % 8;
+        let pre = self.scanline == self.pre_line;
         if dot == 257 {
-            self.spr_count = if self.scanline == self.pre_line { 0 } else { self.eval_found };
-            self.line_has0 = self.eval_has0 && self.scanline != self.pre_line;
+            // The pre-render line has no evaluation, but it still fetches whatever secondary OAM
+            // holds (from line 239, or from before forced blanking), with the in-range check
+            // done against line (pre_line & 255) = 5. So a sprite can be drawn on scanline 0
+            // (AccuracyCoin "Sprites On Scanline 0").
+            self.spr_count = if pre { 8 } else { self.eval_found };
+            self.line_has0 = self.eval_has0;
         }
         let y = self.sec_oam[i * 4];
         let tile = self.sec_oam[i * 4 + 1];
@@ -684,7 +696,9 @@ impl Ppu {
             }
             4 | 6 => {
                 let h = self.sprite_h() as u16;
-                let mut row = (self.scanline as u16).wrapping_sub(y as u16) & (h - 1);
+                let line = if pre { self.scanline as u16 & 0xFF } else { self.scanline as u16 };
+                let in_range = line.wrapping_sub(y as u16) < h;
+                let mut row = line.wrapping_sub(y as u16) & (h - 1);
                 if attr & 0x80 != 0 {
                     row = h - 1 - row;
                 }
@@ -697,7 +711,7 @@ impl Ppu {
                     table | (tile as u16) << 4 | (row & 7)
                 } + if phase == 6 { 8 } else { 0 };
                 let mut b = mapper.ppu_read(addr, &mut self.ciram);
-                if (i as u8) >= self.spr_count {
+                if (i as u8) >= self.spr_count || (pre && !in_range) {
                     b = 0; // empty slot: the fetch happens, the unit stays transparent
                 }
                 if attr & 0x40 != 0 {
@@ -727,30 +741,46 @@ impl Ppu {
                 bg = (a as u8) << 2 | p as u8;
             }
         }
+        let (spr, behind) = self.sprite_units(x, true, bg);
+        let idx = if spr != 0 && (bg & 3 == 0 || !behind) { spr } else if bg & 3 != 0 { bg } else { 0 };
+        let color = self.palette_read(0x3F00 | idx as u16);
+        self.put(x, color);
+    }
+
+    /// The eight sprite units for pixel `x`. Each has an X down-counter and two pattern shift
+    /// registers (MSB first), in one of two modes: counting, or drawing once the counter reaches
+    /// zero. Counters run on every visible dot, but the shifters only move while rendering is on.
+    /// Dot 339 with rendering on puts every unit back into counting mode, so stale pattern data
+    /// can draw as soon as rendering resumes (AccuracyCoin "Stale Sprite Shift Registers" 2-5).
+    /// Returns the winning sprite pixel (palette index or 0) and its behind-background flag.
+    fn sprite_units(&mut self, x: usize, render: bool, bg: u8) -> (u8, bool) {
+        let show = render && self.mask & 0x10 != 0 && (x >= 8 || self.mask & 0x04 != 0);
         let mut spr = 0u8;
         let mut behind = false;
-        if mask & 0x10 != 0 && (x >= 8 || mask & 0x04 != 0) {
-            for i in 0..self.spr_count as usize {
-                let off = x as i32 - self.spr_x[i] as i32;
-                if !(0..8).contains(&off) {
+        for i in 0..8 {
+            if !self.spr_drawing[i] {
+                if self.spr_x[i] == 0 {
+                    self.spr_drawing[i] = true;
+                } else {
+                    self.spr_x[i] -= 1;
                     continue;
                 }
-                let bit = 7 - off;
-                let p = ((self.spr_lo[i] >> bit) & 1) | ((self.spr_hi[i] >> bit) & 1) << 1;
-                if p == 0 {
-                    continue;
-                }
+            }
+            if !render {
+                continue;
+            }
+            let p = (self.spr_lo[i] >> 7) | (self.spr_hi[i] >> 7) << 1;
+            self.spr_lo[i] <<= 1;
+            self.spr_hi[i] <<= 1;
+            if show && spr == 0 && p != 0 {
                 if i == 0 && self.line_has0 && bg & 3 != 0 && x != 255 {
                     self.sprite0_hit = true;
                 }
                 spr = 0x10 | (self.spr_attr[i] & 3) << 2 | p;
                 behind = self.spr_attr[i] & 0x20 != 0;
-                break;
             }
         }
-        let idx = if spr != 0 && (bg & 3 == 0 || !behind) { spr } else if bg & 3 != 0 { bg } else { 0 };
-        let color = self.palette_read(0x3F00 | idx as u16);
-        self.put(x, color);
+        (spr, behind)
     }
 
     /// Rendering disabled: the backdrop, or the palette entry v points at ("background palette hack").

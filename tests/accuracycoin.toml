@@ -70,11 +70,6 @@ code = 0
 cause = "not run in the run-all pass"
 
 [[fail]]
-name = "Stale BG Shift Registers"
-code = 3
-cause = "not implemented: The background shift registers are not clocked when rendering is disabled, so when re-enabled, the old data is drawn"
-
-[[fail]]
 name = "BG Serial In"
 code = 2
 cause = "not implemented: Can we make a sprite zero hit occur on an empty nametable by preventing the BG shift registers from loading pattern data?"
@@ -88,11 +83,6 @@ cause = "not implemented: Can a well-timed LDA $2007 corrupt a background's low-
 name = "Hybrid Addresses"
 code = 2
 cause = "not implemented: Can a well-timed STA $2006 corrupt a nametable fetch?"
-
-[[fail]]
-name = "Sprites On Scanline 0"
-code = 2
-cause = "not implemented: Under specific circumstances, a sprite can be drawn on scanline 0"
 
 [[fail]]
 name = "Stale Sprite Shift Regs"
