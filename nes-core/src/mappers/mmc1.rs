@@ -21,11 +21,13 @@ pub struct Mmc1 {
     prg: u8,
     cycle: u64,
     last_write: u64,
+    mmc1a: bool,
 }
 
 impl Mmc1 {
     pub fn new(b: Board) -> Self {
-        let mut m = Mmc1 { b, shift: 0, count: 0, control: 0x0C, chr0: 0, chr1: 0, prg: 0, cycle: 0, last_write: u64::MAX - 1 };
+        let mmc1a = b.header.as_ref().map_or(false, |h| h.mapper == 155);
+        let mut m = Mmc1 { b, shift: 0, count: 0, control: 0x0C, chr0: 0, chr1: 0, prg: 0, cycle: 0, last_write: u64::MAX - 1, mmc1a };
         m.apply_mirroring();
         m
     }
@@ -84,7 +86,8 @@ impl Mmc1 {
     }
 
     fn wram_enabled(&self) -> bool {
-        self.prg & 0x10 == 0
+        // MMC1A (mapper 155) has no PRG-RAM disable bit.
+        self.mmc1a || self.prg & 0x10 == 0
     }
 
     fn wram_index(&self, addr: u16) -> usize {

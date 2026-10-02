@@ -8,65 +8,48 @@ results. *moving*: the picture changed. *static*: identical frames at 75% and 10
 
 | Result | ROMs |
 |---|---|
-| moving | 969 |
-| static | 288 |
-| blank | 10 |
-| jammed | 0 |
-| unsupported | 125 |
+| moving | 1042 |
+| static | 320 |
+| blank | 12 |
+| jammed | 2 |
+| unsupported | 16 |
 | error | 1 |
 | timeout | 0 |
 
-Sound in the last second of the run: 923 of 1393.
+Sound in the last second of the run: 1009 of 1393.
 
 ## Unsupported mappers
 
 | Mapper | ROMs |
 |---|---|
-| 16 | 14 |
-| 210 | 12 |
-| 18 | 9 |
-| 33 | 8 |
 | 157 | 6 |
-| 80 | 6 |
-| 68 | 5 |
-| 32 | 5 |
-| 185 | 5 |
-| 75 | 5 |
-| 152 | 4 |
-| 159 | 4 |
 | 547 | 4 |
-| 82 | 4 |
-| 184 | 3 |
-| 65 | 3 |
-| 70 | 3 |
 | 188 | 3 |
-| 48 | 2 |
-| 93 | 2 |
-| 67 | 2 |
-| 78 | 2 |
-| 155 | 2 |
 | 96 | 2 |
-| 154 | 1 |
-| 76 | 1 |
-| 95 | 1 |
-| 153 | 1 |
-| 72 | 1 |
-| 88 | 1 |
-| 77 | 1 |
 | 105 | 1 |
-| 89 | 1 |
-| 13 | 1 |
+
+## Jammed
+
+- Bird Week (Japan).zip (mapper 185) pc=C041
+- Famicom Jump II - Saikyou no 7 Nin (Japan).zip (mapper 153) pc=8003
 
 ## Blank
+
+Most of these are a black transition frame at exactly frame 1800, not a fault. Renders at
+frames 300/900/1700 (reviewed 2026-10-02) show Castelian, Darkman, Dragon Power, Gumshoe,
+Jongbou, Last Armageddon, Rush'n Attack and Tom & Jerry running. The two Nantettatte!!
+sub-cartridge sets need the sub-cartridge. See docs/COMPAT.md for the real failures.
 
 - Castelian (USA).zip (mapper 2) 
 - Darkman (USA).zip (mapper 1) 
 - Dragon Power (USA).zip (mapper 66) 
 - Elysion (Japan).zip (mapper 1) 
-- Ganbare Goemon 2 (Japan).zip (mapper 23) 
 - Gumshoe (USA, Europe).zip (mapper 66) 
 - Jongbou (Japan).zip (mapper 2) 
 - Last Armageddon (Japan).zip (mapper 4) 
+- Nantettatte!! Baseball + Nantettatte!! Baseball - Ko-Game Cassette - '91 Kaimaku Hen (Japan).zip (mapper 68) 
+- Nantettatte!! Baseball + Nantettatte!! Baseball - Ko-Game Cassette - OB All Star Hen (Japan).zip (mapper 68) 
+- Perman (Japan).zip (mapper 32) 
 - Rush'n Attack (USA).zip (mapper 2) 
 - Tom & Jerry - The Ultimate Game of Cat and Mouse! (USA).zip (mapper 4) 
 

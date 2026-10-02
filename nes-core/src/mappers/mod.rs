@@ -70,7 +70,7 @@ pub fn build(cart: Cartridge) -> Result<Box<dyn Mapper>, CoreError> {
     let board = Board::new(cart);
     Ok(match id {
         0 => Box::new(nrom::Nrom::new(board)),
-        1 => Box::new(mmc1::Mmc1::new(board)),
+        1 | 155 => Box::new(mmc1::Mmc1::new(board)),
         2 => Box::new(simple::Simple::new(board, simple::Kind::UxRom)),
         3 => Box::new(simple::Simple::new(board, simple::Kind::CnRom)),
         4 | 118 | 119 | 206 => Box::new(mmc3::Mmc3::new(board, id)),

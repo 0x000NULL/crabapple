@@ -135,6 +135,11 @@ def report(csv_path, doc):
     for k in ["jammed", "blank", "error"]:
         if by.get(k):
             lines += [f"## {k.capitalize()}", ""]
+            if k == "blank":
+                lines += ["Most of these are a black transition frame at exactly frame 1800, not a fault. Renders at",
+                          "frames 300/900/1700 (reviewed 2026-10-02) show Castelian, Darkman, Dragon Power, Gumshoe,",
+                          "Jongbou, Last Armageddon, Rush'n Attack and Tom & Jerry running. The two Nantettatte!!",
+                          "sub-cartridge sets need the sub-cartridge. See docs/COMPAT.md for the real failures.", ""]
             for r in by[k]:
                 lines.append(f"- {r['rom']} (mapper {r['mapper']}) {r['detail']}")
             lines.append("")
