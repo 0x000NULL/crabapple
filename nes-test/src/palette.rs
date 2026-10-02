@@ -56,14 +56,37 @@ pub fn color(idx: u8, emph: u8) -> [u8; 3] {
     [c(r), c(g), c(b)]
 }
 
-/// The full 512-entry table indexed by the core's pixel format (index | emphasis << 6).
+/// The full 512-entry table indexed by the core's pixel format (index | emphasis << 6), NTSC.
 pub fn table() -> Vec<[u8; 3]> {
     (0..512u16).map(|p| color((p & 0x3F) as u8, (p >> 6) as u8)).collect()
+}
+
+/// The table for a region. The PAL and Dendy PPUs (2C07 and clones) swap the red and green
+/// emphasis bits of PPUMASK.
+pub fn table_for(region: nes_core::Region) -> Vec<[u8; 3]> {
+    if region == nes_core::Region::Ntsc {
+        return table();
+    }
+    (0..512u16)
+        .map(|p| {
+            let e = (p >> 6) as u8;
+            let swapped = (e & 4) | (e & 1) << 1 | (e & 2) >> 1;
+            color((p & 0x3F) as u8, swapped)
+        })
+        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pal_swaps_red_green_emphasis() {
+        let ntsc = table();
+        let pal = table_for(nes_core::Region::Pal);
+        assert_eq!(pal[0x20 | 1 << 6], ntsc[0x20 | 2 << 6]);
+        assert_eq!(pal[0x20 | 4 << 6], ntsc[0x20 | 4 << 6]);
+    }
 
     #[test]
     fn landmarks() {

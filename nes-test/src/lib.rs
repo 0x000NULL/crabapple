@@ -68,7 +68,11 @@ pub fn audio_active(samples: &[[i16; 2]]) -> bool {
 }
 
 pub fn write_png(path: &Path, fb: &[u16]) -> Result<()> {
-    let pal = palette::table();
+    write_png_region(path, fb, Region::Ntsc)
+}
+
+pub fn write_png_region(path: &Path, fb: &[u16], region: Region) -> Result<()> {
+    let pal = palette::table_for(region);
     let file = fs::File::create(path)?;
     let mut enc = png::Encoder::new(std::io::BufWriter::new(file), SCREEN_W as u32, SCREEN_H as u32);
     enc.set_color(png::ColorType::Rgb);
