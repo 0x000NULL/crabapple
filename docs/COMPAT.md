@@ -55,6 +55,34 @@ reports only on screen: the frame was reviewed and its hash pinned.
 | mmc3_irq_tests 1-4, 6 (rev B) | PASS | result code at $F8 |
 | mmc3_irq_tests 5 (rev A) | PASS | submapper 4 |
 
+## AccuracyCoin
+
+**126 / 144** (the five DRAW entries print power-on state and aren't counted). Guarded by
+`nes-test/tests/accuracycoin.rs` against `tests/accuracycoin.toml`. `scripts/accuracycoin.py` prints
+the table, and `scripts/accuracycoin_one.py "<name>"` runs one test through the menu.
+
+| Test | Error | Cause |
+|---|---|---|
+| DMA + $2002 Read | 2 | load DMA latency: the DMA should halt LDA $2002's read cycle; adding the +2-cycle load latency that fixes this breaks blargg 7-dmc_basics and AccuracyCoin DMC test I, so load vs reload DMA scheduling needs re-deriving from the nesdev DMA page |
+| DMC DMA Bus Conflicts | 2 | not modelled: during DMA the 2A03's internal APU-register decode also responds when the halted CPU address is in page $40, so DMA reads conflict with $4000-$401F |
+| DMC DMA + OAM DMA | 2 | DMC-during-OAM-DMA overlap cycle counts (same gap as nes-test-roms sprdma_and_dmc_dma) |
+| Explicit DMA Abort | 2 | DMA abort rules ($4015 disable during a pending DMC DMA) not modelled |
+| Implicit DMA Abort | 2 | DMA abort rules (sample end during a pending DMC DMA) not modelled |
+| APU Register Activation | 4 | not modelled: same internal APU-register decode during DMA as 'DMC DMA Bus Conflicts' |
+| Controller Clocking | 7 | test 7 needs the DMA bus-conflict model: a DMC read conflicting with $4016 counts as a consecutive read |
+| Internal Data Bus | 2 | not modelled: the 2A03's internal data bus (APU registers) is separate from the external bus; we have one open-bus latch |
+| $2002 flag timing | 1 | CPU/PPU alignment: after AccuracyCoin's Sync_ToLine0Dot1 our reads land 2 dots earlier than the test expects (measured: 260,337 vs 260,339), although blargg ppu_vbl_nmi 1-10 pass; see PROGRESS.md |
+| OAM Corruption | 2 | not modelled: disabling rendering mid-scanline corrupts OAM |
+| $2004 Stress Test | 2 | OAM buffer modelled per dot for clear/eval/fetch, but not the overflow-state reads of OAM2 or the exact read/write sub-dot phases |
+| $2007 Stress Test | 2 | not modelled: what a $2007 read during rendering loads into the read buffer (the address bus is shared with the fetch in flight) |
+| RMW $2007 Extra Write | 0 | not run in the run-all pass (result byte stays 0); to investigate standalone |
+| BG Serial In | 2 | not modelled: the BG shift registers' serial input while their reload is suppressed |
+| ALE + Read | 2 | not modelled: $2007 read ALE timing corrupting an in-flight pattern fetch |
+| Hybrid Addresses | 2 | not modelled: $2006 write mixing into an in-flight nametable fetch address |
+| Stale Sprite Shift Regs | 3 | test 3 depends on re-enabling rendering just after dot 339; with the same 2-4 dot alignment offset as '$2002 flag timing' we land before it |
+| Frozen OAM2 Increment | 2 | not modelled: the OAM2 address register and its overflow flag during sprite fetch (we index OAM2 by slot) |
+| Misaligned OAM2 Address | 4 | test 3: same alignment offset (measured read at 0,320 vs expected 324) |
+
 ## Hardware behaviours pinned by these tests
 
 - **/IRQ from the APU reaches the CPU one cycle after the flag changes.** The frame and DMC
@@ -70,6 +98,15 @@ reports only on screen: the frame was reviewed and its hash pinned.
   dot 337 to the next line's dot 5 must not clock the counter (mmc3_test_2 4-scanline_timing).
   Sprite pattern fetches drive their address on the first dot of each pair (261/263 in each
   slot).
+- **Back-to-back pad reads return the first read's bit**; the OUT pins latch $4016 on even
+  cycles only (AccuracyCoin Controller Clocking 5, Controller Strobing 3-4).
+- **$4015 acknowledges the frame IRQ at the next put->get boundary**; with IRQs inhibited the
+  $4015 flag still rises for two cycles but /IRQ stays high; a $4015 DMC enable lands 2-3
+  cycles after the write (AccuracyCoin APU Frame Counter IRQ 6-L, DMC L-M).
+- **A page-crossing branch takes an interrupt seen by either of its polls** (Interrupt Flag
+  Latency E).
+- **Sprite units are counters plus shifters with counting/drawing modes**; the pre-render line
+  fetches stale secondary OAM against line 5, so sprites can appear on scanline 0.
 - **The $2007 read-buffer refill lands 4 dots after the read**, from the address on the bus at
   that time, so a second read in the next CPU cycle returns the stale buffer (double_2007_read).
 

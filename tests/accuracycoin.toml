@@ -7,94 +7,94 @@ draw = ["PPU Reset Flag", "CPU RAM", "CPU Registers", "PPU RAM", "Palette RAM"]
 [[fail]]
 name = "DMA + $2002 Read"
 code = 2
-cause = "not implemented yet"
+cause = "load DMA latency: the DMA should halt LDA $2002's read cycle; adding the +2-cycle load latency that fixes this breaks blargg 7-dmc_basics and AccuracyCoin DMC test I, so load vs reload DMA scheduling needs re-deriving from the nesdev DMA page"
 
 [[fail]]
 name = "DMC DMA Bus Conflicts"
 code = 2
-cause = "not implemented yet"
+cause = "not modelled: during DMA the 2A03's internal APU-register decode also responds when the halted CPU address is in page $40, so DMA reads conflict with $4000-$401F"
 
 [[fail]]
 name = "DMC DMA + OAM DMA"
 code = 2
-cause = "not implemented: Compare results with answer key"
+cause = "DMC-during-OAM-DMA overlap cycle counts (same gap as nes-test-roms sprdma_and_dmc_dma)"
 
 [[fail]]
 name = "Explicit DMA Abort"
 code = 2
-cause = "not implemented: Compare results with answer key"
+cause = "DMA abort rules ($4015 disable during a pending DMC DMA) not modelled"
 
 [[fail]]
 name = "Implicit DMA Abort"
 code = 2
-cause = "not implemented: Compare results with answer key"
+cause = "DMA abort rules (sample end during a pending DMC DMA) not modelled"
 
 [[fail]]
 name = "APU Register Activation"
 code = 4
-cause = "not implemented: Can the DMA read from the APU registers when the CPU is not executing out of page $40?"
+cause = "not modelled: same internal APU-register decode during DMA as 'DMC DMA Bus Conflicts'"
 
 [[fail]]
 name = "Controller Clocking"
 code = 7
-cause = "not implemented: The double-read will always read the same value as the first read. (on a NES / AV Famicom)"
+cause = "test 7 needs the DMA bus-conflict model: a DMC read conflicting with $4016 counts as a consecutive read"
 
 [[fail]]
 name = "Internal Data Bus"
 code = 2
-cause = "not implemented: Verify that the External Data Bus can not change the Internal Data Bus."
+cause = "not modelled: the 2A03's internal data bus (APU registers) is separate from the external bus; we have one open-bus latch"
 
 [[fail]]
 name = "$2002 flag timing"
 code = 1
-cause = "not implemented: Verify the timing in which the sprite zero and sprite overflow flags are cleared."
+cause = "CPU/PPU alignment: after AccuracyCoin's Sync_ToLine0Dot1 our reads land 2 dots earlier than the test expects (measured: 260,337 vs 260,339), although blargg ppu_vbl_nmi 1-10 pass; see PROGRESS.md"
 
 [[fail]]
 name = "OAM Corruption"
 code = 2
-cause = "not implemented: Disabling rendering in the middle of a visible scanline can cause OAM Corruption"
+cause = "not modelled: disabling rendering mid-scanline corrupts OAM"
 
 [[fail]]
 name = "$2004 Stress Test"
 code = 2
-cause = "not implemented: Reads from $2004 return the OAM Buffer. Let's verify the OAM Buffer is correct on every ppu cycle of a scanline"
+cause = "OAM buffer modelled per dot for clear/eval/fetch, but not the overflow-state reads of OAM2 or the exact read/write sub-dot phases"
 
 [[fail]]
 name = "$2007 Stress Test"
 code = 2
-cause = "not implemented: What data goes into the PPU Read Buffer if we read from $2007 in the middle of a visible scanline?"
+cause = "not modelled: what a $2007 read during rendering loads into the read buffer (the address bus is shared with the fetch in flight)"
 
 [[fail]]
 name = "RMW $2007 Extra Write"
 code = 0
-cause = "not run in the run-all pass"
+cause = "not run in the run-all pass (result byte stays 0); to investigate standalone"
 
 [[fail]]
 name = "BG Serial In"
 code = 2
-cause = "not implemented: Can we make a sprite zero hit occur on an empty nametable by preventing the BG shift registers from loading pattern data?"
+cause = "not modelled: the BG shift registers' serial input while their reload is suppressed"
 
 [[fail]]
 name = "ALE + Read"
 code = 2
-cause = "not implemented: Can a well-timed LDA $2007 corrupt a background's low-bit plane fetch?"
+cause = "not modelled: $2007 read ALE timing corrupting an in-flight pattern fetch"
 
 [[fail]]
 name = "Hybrid Addresses"
 code = 2
-cause = "not implemented: Can a well-timed STA $2006 corrupt a nametable fetch?"
+cause = "not modelled: $2006 write mixing into an in-flight nametable fetch address"
 
 [[fail]]
 name = "Stale Sprite Shift Regs"
 code = 3
-cause = "not implemented: Disabling rendering does stop the sprite shifters."
+cause = "test 3 depends on re-enabling rendering just after dot 339; with the same 2-4 dot alignment offset as '$2002 flag timing' we land before it"
 
 [[fail]]
 name = "Frozen OAM2 Increment"
 code = 2
-cause = "not implemented: Does the 'OAM2 Overflowed' flag prevent the OAM2 Address from incrementing during Sprite Fetch?."
+cause = "not modelled: the OAM2 address register and its overflow flag during sprite fetch (we index OAM2 by slot)"
 
 [[fail]]
 name = "Misaligned OAM2 Address"
 code = 4
-cause = "not implemented: Misaligned OAM '+5 behavior' Offset by 1"
+cause = "test 3: same alignment offset (measured read at 0,320 vs expected 324)"
