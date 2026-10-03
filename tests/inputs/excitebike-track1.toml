@@ -1,0 +1,10 @@
+# Excitebike: Selection A, track 1, the throttle (A) held from the start: the bike races, the timer
+# runs and it takes the ramps.
+steps = [
+  { frame = 200, press = "START" },
+  { frame = 205, release = "START" },
+  { frame = 330, press = "START" },
+  { frame = 335, release = "START" },
+  { frame = 450, press = "A" },
+  { frame = 2400, release = "A" },
+]

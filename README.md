@@ -19,6 +19,9 @@ Where it stands:
 - Of a 1,393-set No-Intro library, 1,293 titles run to a moving picture headless (the other
   static ones are menus or need an accessory, and every one was reviewed). SMB, Zelda,
   Mega Man 1-6, Castlevania I-III, Metroid, Kirby, SMB3, Punch-Out!! and Battletoads all play.
+- Ten popular games (Zelda, Metroid, Contra, Tetris, Duck Hunt, Punch-Out!!, SMB2, Ninja Gaiden,
+  Excitebike, Final Fantasy) are played by input scripts in the test suite: see
+  `docs/playthroughs.md` for the screenshots.
 - The player has save states, rewind (hold Backspace), an NTSC composite filter, the Zapper on
   the mouse, the Four Score, and PAL colours for PAL games.
 

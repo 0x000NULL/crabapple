@@ -318,3 +318,123 @@ frames = 1050
 input_file = "tests/inputs/duck-hunt-hit.toml"
 golden = "17408591ec264896"
 note = "Play-through: Duck Hunt: the dog holds up the duck"
+
+[[rom]]
+path = "Games/Mike Tyson's Punch-Out!! (Japan, USA) (En) (Rev 1).zip"
+check = "none"
+frames = 2800
+input_file = "tests/inputs/punch-out-glass-joe.toml"
+golden = "ddd41cf08e0e90b0"
+note = "Play-through: Punch-Out!!: punches landing on Glass Joe, points 110, his meter draining"
+
+[[rom]]
+path = "Games/Mike Tyson's Punch-Out!! (Japan, USA) (En) (Rev 1).zip"
+check = "none"
+frames = 3150
+input_file = "tests/inputs/punch-out-glass-joe.toml"
+golden = "46bd058d339c5230"
+note = "Play-through: Punch-Out!!: Glass Joe knocked down"
+
+[[rom]]
+path = "Games/Mike Tyson's Punch-Out!! (Japan, USA) (En) (Rev 1).zip"
+check = "none"
+frames = 3330
+input_file = "tests/inputs/punch-out-glass-joe.toml"
+golden = "99b37206590c3d1d"
+note = "Play-through: Punch-Out!!: the referee counts as Joe gets up, points 1120"
+
+[[rom]]
+path = "Games/Super Mario Bros. 2 (USA) (Rev 1).zip"
+check = "none"
+frames = 1870
+input_file = "tests/inputs/smb2-1-1.toml"
+golden = "7831799e17c621af"
+note = "Play-through: SMB2: 1-1 outdoors, a turnip pulled up from the grass"
+
+[[rom]]
+path = "Games/Super Mario Bros. 2 (USA) (Rev 1).zip"
+check = "none"
+frames = 1981
+input_file = "tests/inputs/smb2-1-1.toml"
+golden = "8a1b239d00622a51"
+note = "Play-through: SMB2: the thrown turnip knocks over a Shy Guy"
+
+[[rom]]
+path = "Games/Super Mario Bros. 2 (USA) (Rev 1).zip"
+check = "none"
+frames = 2480
+input_file = "tests/inputs/smb2-1-1.toml"
+golden = "d9086a0b10bae141"
+note = "Play-through: SMB2: running and jumping through 1-1 to the POW block"
+
+[[rom]]
+path = "Games/Ninja Gaiden (USA).zip"
+check = "none"
+frames = 1000
+input_file = "tests/inputs/ninja-gaiden-1-1.toml"
+golden = "d142ae74950cc51a"
+note = "Play-through: Ninja Gaiden: Ryu slashes an enemy, score 100"
+
+[[rom]]
+path = "Games/Ninja Gaiden (USA).zip"
+check = "none"
+frames = 1200
+input_file = "tests/inputs/ninja-gaiden-1-1.toml"
+golden = "c6e5017d02051bc4"
+note = "Play-through: Ninja Gaiden: further into 1-1, score 300"
+
+[[rom]]
+path = "Games/Ninja Gaiden (USA).zip"
+check = "none"
+frames = 1450
+input_file = "tests/inputs/ninja-gaiden-1-1.toml"
+golden = "c6105029aff78c85"
+note = "Play-through: Ninja Gaiden: score 400, the stage scrolling on"
+
+[[rom]]
+path = "Games/Excitebike (Japan, USA) (En).zip"
+check = "none"
+frames = 1200
+input_file = "tests/inputs/excitebike-track1.toml"
+golden = "bec9f7fe47ae8303"
+note = "Play-through: Excitebike: racing on the throttle, timer 0:05:32"
+
+[[rom]]
+path = "Games/Excitebike (Japan, USA) (En).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/excitebike-track1.toml"
+golden = "dc5f0c5b383e1bc5"
+note = "Play-through: Excitebike: airborne over the ramps, timer 0:14:92"
+
+[[rom]]
+path = "Games/Excitebike (Japan, USA) (En).zip"
+check = "none"
+frames = 2300
+input_file = "tests/inputs/excitebike-track1.toml"
+golden = "2fc0316d64d686d5"
+note = "Play-through: Excitebike: further down track 1"
+
+[[rom]]
+path = "Games/Final Fantasy (USA).zip"
+check = "none"
+frames = 1900
+input_file = "tests/inputs/final-fantasy-party.toml"
+golden = "88d4f0ef93c4133a"
+note = "Play-through: Final Fantasy: party of four named CRAB, APPL, SEED, NESS"
+
+[[rom]]
+path = "Games/Final Fantasy (USA).zip"
+check = "none"
+frames = 2100
+input_file = "tests/inputs/final-fantasy-party.toml"
+golden = "98f16e66492f644d"
+note = "Play-through: Final Fantasy: on the world map outside Corneria"
+
+[[rom]]
+path = "Games/Final Fantasy (USA).zip"
+check = "none"
+frames = 2250
+input_file = "tests/inputs/final-fantasy-party.toml"
+golden = "634db10bf426f927"
+note = "Play-through: Final Fantasy: walked south, the map scrolled to the bridge"

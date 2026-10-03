@@ -27,6 +27,10 @@
   a zeroed-WRAM power-on). The library sweep has a second pass for menus (`--rerun static`):
   1,293 of 1,393 sets now reach a moving picture, and the remaining 70 static ones were
   reviewed.
+- Play-throughs: ten popular games played by input scripts to 30 reviewed checkpoints (Zelda,
+  Metroid, Contra, Tetris, Duck Hunt with the Zapper, Punch-Out!!, SMB2, Ninja Gaiden, Excitebike,
+  Final Fantasy), pinned in `tests/compat.toml` with a gallery in `docs/playthroughs.md`. Input
+  scripts gain Zapper steps; `scripts/playcheck.py` lays checkpoints side by side.
 - Tooling: `crabapple --record-input`, `nes-test --trace-from`, deeper play-throughs pinned
   (SMB3 1-1 mid-level, Mega Man 2 Air Man), QUICKSTART.md, and a tag-triggered release
   workflow (Windows, Linux, macOS x64/arm64).

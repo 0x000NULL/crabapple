@@ -8,7 +8,7 @@ reports only on screen: the frame was reviewed and its hash pinned.
 - Every CPU, PPU, APU, reset and MMC3 test ROM passes. sprdma_and_dmc_dma only prints a clock table (no reference), so it isn't scored.
 - AccuracyCoin 136/144.
 - PAL APU 10/10.
-- The 19 milestone titles boot to gameplay, plus Devil Man, Bird Week, Famicom Jump II and two deeper play-throughs.
+- The 19 milestone titles boot to gameplay, plus Devil Man, Bird Week and Famicom Jump II; 10 popular games and 2 more are played by scripts to checkpoints only input can reach (`docs/playthroughs.md`).
 - Library sweep: 1,293 / 1,393 moving; the 70 static ones were reviewed (`docs/library-compat.md`).
 
 ## CPU
@@ -210,7 +210,11 @@ so CI skips these.
 | Castlevania III | MMC5 | block 1-01 gameplay with status bar | OK |
 | Castlevania II, Mega Man, SMB2 | MMC1 / UxROM / MMC3 | status screen / gameplay / player select | OK |
 
-Deeper play-throughs pinned: SMB3 World 1-1 mid-level (`tests/inputs/smb3-1-1.toml`) and Mega
+Scripted play-throughs (`docs/playthroughs.md`, with screenshots): Zelda (sword, overworld),
+Metroid (Maru Mari), Contra (first bridge), Tetris (a line cleared), Duck Hunt (a Zapper hit),
+Punch-Out!! (Glass Joe knocked down), SMB2 (turnip thrown at a Shy Guy), Ninja Gaiden (1-1,
+score 400), Excitebike (racing over ramps) and Final Fantasy (party named, world map), 30
+checkpoints in all. Also pinned: SMB3 World 1-1 mid-level (`tests/inputs/smb3-1-1.toml`) and Mega
 Man 2's Air Man stage (`tests/inputs/mega-man-2-airman.toml`). Battletoads past level 1 needs a
 real run: play it with `crabapple --record-input tests/inputs/battletoads-level2.toml <rom>`
 and pin the replay.
