@@ -122,7 +122,7 @@ pub enum Pacing {
 }
 
 /// Every [`Hotkey`], in the order the settings file lists them.
-pub const ALL_HOTKEYS: [Hotkey; 10] = [
+pub const ALL_HOTKEYS: [Hotkey; 11] = [
     Hotkey::Pause,
     Hotkey::FrameStep,
     Hotkey::DumpIo,
@@ -133,6 +133,7 @@ pub const ALL_HOTKEYS: [Hotkey; 10] = [
     Hotkey::Bench,
     Hotkey::SaveStates,
     Hotkey::Reset,
+    Hotkey::Rewind,
 ];
 
 /// Settings-file name of a hotkey.
@@ -148,6 +149,7 @@ pub fn hotkey_id(h: Hotkey) -> &'static str {
         Hotkey::Bench => "bench",
         Hotkey::SaveStates => "save_states",
         Hotkey::Reset => "reset",
+        Hotkey::Rewind => "rewind",
     }
 }
 
@@ -231,6 +233,12 @@ pub struct Settings {
     /// the free players in connection order. Empty = connection order only.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub gamepad_ports: Vec<String>,
+    /// A Zapper in port 2 (aimed with the mouse) instead of player 2's pad.
+    pub zapper: bool,
+    /// A Four Score: players 3 and 4 on the third and fourth gamepads.
+    pub four_score: bool,
+    /// Seconds of play kept for rewinding (0 = off).
+    pub rewind_seconds: u32,
     /// Remembered window size.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub window: Option<(u32, u32)>,
@@ -261,6 +269,9 @@ impl Default for Settings {
             hotkeys: HotkeyBindings::default(),
             gamepad: PadBindings::from_padmap(&default_padmap()),
             gamepad_ports: Vec::new(),
+            zapper: false,
+            four_score: false,
+            rewind_seconds: 10,
             window: None,
             extra: Hidden::default(),
             cli: Hidden::default(),
@@ -269,7 +280,7 @@ impl Default for Settings {
 }
 
 /// Every key this version writes.
-const KNOWN_KEYS: [&str; 17] = [
+const KNOWN_KEYS: [&str; 20] = [
     "picture",
     "filter",
     "crop_overscan",
@@ -286,6 +297,9 @@ const KNOWN_KEYS: [&str; 17] = [
     "hotkeys",
     "gamepad",
     "gamepad_ports",
+    "zapper",
+    "four_score",
+    "rewind_seconds",
     "window",
 ];
 
@@ -324,9 +338,13 @@ impl Settings {
         field!(hotkeys);
         field!(gamepad);
         field!(gamepad_ports);
+        field!(zapper);
+        field!(four_score);
+        field!(rewind_seconds);
         field!(window);
         s.volume = s.volume.min(10);
         s.autosave_frames = s.autosave_frames.max(1);
+        s.rewind_seconds = s.rewind_seconds.min(60);
         // fill gaps (a hand-written file may name only some buttons)
         s.keymap = KeyBindings::from_keymap(&s.to_keymap());
         s.keymap_p2 = KeyBindings::from_keymap(&s.to_keymap_p2());
@@ -418,10 +436,10 @@ impl Settings {
         self.gamepad = PadBindings::from_padmap(pm);
     }
 
-    /// The pads' port assignment: two players, `gamepad_ports` first (an unreadable UUID is
-    /// skipped), the rest in connection order.
+    /// The pads' port assignment: two players (four with a Four Score), `gamepad_ports` first
+    /// (an unreadable UUID is skipped), the rest in connection order.
     pub fn ports(&self) -> Ports {
-        Ports::Assigned { count: 2, ids: self.gamepad_ports.iter().filter_map(|t| parse_uuid(t)).collect() }
+        Ports::Assigned { count: if self.four_score { 4 } else { 2 }, ids: self.gamepad_ports.iter().filter_map(|t| parse_uuid(t)).collect() }
     }
 
     /// The window's picture shape.

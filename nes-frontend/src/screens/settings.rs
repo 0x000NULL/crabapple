@@ -51,7 +51,7 @@ pub enum SettingsOutcome {
 }
 
 const SPREADS: usize = 3;
-const TABS: [&str; SPREADS] = ["Controls · Screen & sound", "System", "Saves"];
+const TABS: [&str; SPREADS] = ["Controls · Screen & sound", "System", "Saves · Accessories"];
 /// How long a swapped keycap flashes.
 const FLASH: Duration = Duration::from_millis(250);
 
@@ -85,6 +85,9 @@ enum Item {
     Pacing,
     Autosave,
     OpenFolder,
+    Rewind,
+    Zapper,
+    FourScore,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -124,7 +127,7 @@ struct TextEdit {
 }
 
 /// Hotkeys shown under "Emulator keys", in focus order (left column, then right).
-const HOT_LEFT: [(Hotkey, &str); 4] = [(Hotkey::Pause, "Pause"), (Hotkey::FrameStep, "Advance one frame"), (Hotkey::Screenshot, "Screenshot"), (Hotkey::SaveStates, "Save states")];
+const HOT_LEFT: [(Hotkey, &str); 5] = [(Hotkey::Pause, "Pause"), (Hotkey::FrameStep, "Advance one frame"), (Hotkey::Screenshot, "Screenshot"), (Hotkey::SaveStates, "Save states"), (Hotkey::Rewind, "Rewind (hold)")];
 const HOT_RIGHT: [(Hotkey, &str); 5] = [(Hotkey::SaveState, "Save state"), (Hotkey::LoadState, "Load state"), (Hotkey::SaveNow, "Write .sav now"), (Hotkey::Reset, "Reset"), (Hotkey::Bench, "Bench")];
 
 /// The controller's buttons in focus order: the right-hand callouts top to bottom (B, A), the
@@ -226,6 +229,9 @@ fn option_labels(item: Item, ctx: &SettingsCtx) -> Vec<String> {
         Item::Audio => s(&["On", "Muted", "Off"]),
         Item::Pacing => s(&["Audio-clocked", "Wall clock"]),
         Item::Autosave => s(&["Every second", "Every 5 s", "Every 10 s"]),
+        Item::Rewind => s(&["Off", "5 s", "10 s", "30 s"]),
+        Item::Zapper => s(&["Controller", "Zapper (mouse)"]),
+        Item::FourScore => s(&["Off", "On"]),
         Item::Device => {
             let mut v = vec!["Default".to_string()];
             v.extend(ctx.audio_devices.iter().cloned());
@@ -255,6 +261,9 @@ fn option_selected(item: Item, player: usize, ctx: &SettingsCtx) -> Option<usize
         Item::FfLimit => Some(st.ff_limit as usize),
         Item::Audio => Some(st.audio as usize),
         Item::Pacing => Some(st.pacing as usize),
+        Item::Rewind => [0, 5, 10, 30].iter().position(|&n| n == st.rewind_seconds),
+        Item::Zapper => Some(st.zapper as usize),
+        Item::FourScore => Some(st.four_score as usize),
         Item::Autosave => match st.autosave_frames {
             60 => Some(0),
             300 => Some(1),
@@ -336,7 +345,7 @@ impl SettingsScreen {
                 v.extend([Item::AddFolder, Item::Device, Item::Audio, Item::Pacing, Item::FfLimit]);
                 v
             }
-            _ => vec![Item::Autosave, Item::OpenFolder],
+            _ => vec![Item::Zapper, Item::FourScore, Item::Autosave, Item::OpenFolder, Item::Rewind],
         }
     }
 
@@ -455,6 +464,9 @@ impl SettingsScreen {
             Item::Audio => st.audio = [AudioMode::On, AudioMode::Muted, AudioMode::Off][i.min(2)],
             Item::Pacing => st.pacing = [Pacing::AudioClocked, Pacing::WallClock][i.min(1)],
             Item::Autosave => st.autosave_frames = [60, 300, 600][i.min(2)],
+            Item::Rewind => st.rewind_seconds = [0, 5, 10, 30][i.min(3)],
+            Item::Zapper => st.zapper = i == 1,
+            Item::FourScore => st.four_score = i == 1,
             Item::Device => {
                 if i == 0 {
                     st.audio_device = None;
@@ -1259,7 +1271,11 @@ impl SettingsScreen {
         let st = Style::data(f::DATA_BODY).color(pal.fg);
         let shown = cv.fonts.ellipsize_middle(&st, &here, w - 34.0 - 100.0);
         cv.text(x + 34.0 + 100.0, y1, &shown, &st);
-        y1 + 36.0
+        let mut y = y1 + 36.0;
+        y += page_title(cv, x, y, "Accessories") - 4.0;
+        y = self.option_item(cv, ctx, Item::Zapper, 2, "Controller port 2", "The Zapper light gun: aim with the mouse, click to fire. Right-click fires away from the screen.", r, y, 0);
+        y = self.option_item(cv, ctx, Item::FourScore, 3, "Four Score", "Players 3 and 4 on the third and fourth gamepads, for the games that support the adapter.", r, y, 0);
+        y + 12.0
     }
 
     fn page_autosave(&mut self, cv: &mut Canvas, ctx: &SettingsCtx, r: R) -> f32 {
@@ -1273,7 +1289,10 @@ impl SettingsScreen {
         widgets::button_secondary(cv, x + 34.0, y1 + 2.0, bw, "Open folder", pal);
         self.hits.push(Hit { r: R { x: x + 34.0, y: y1 + 2.0, w: bw, h: c::BUTTON_H }, item: Item::OpenFolder, kind: HitKind::Activate, page: 1 });
         let end = y1 + c::BUTTON_H + 14.0;
-        self.item_end(cv, Item::OpenFolder, x, w, top, end, 1) + 12.0
+        let y = self.item_end(cv, Item::OpenFolder, x, w, top, end, 1);
+        let back = ctx.hotkeys.key_for(Hotkey::Rewind).map(key_name).unwrap_or_else(|| "the rewind key".into());
+        let desc = format!("Hold {back} to play the last seconds backwards. Each second kept costs a little memory.");
+        self.option_item(cv, ctx, Item::Rewind, 4, "Rewind", &desc, r, y, 1) + 12.0
     }
 }
 
@@ -1346,13 +1365,13 @@ mod tests {
             scr.update(&act(Action::Up), &mut ctx);
         }
         assert_eq!(scr.focus[0], 0, "clamped at the top");
-        // left page first (player, 8 buttons x keyboard + pad, fast-forward, 9 emulator keys),
+        // left page first (player, 8 buttons x keyboard + pad, fast-forward, 10 emulator keys),
         // then the right page
         let items = scr.items(&ctx);
-        assert_eq!(items.len(), 1 + 16 + 1 + 9 + 5);
-        assert_eq!(items[27], Item::Picture);
+        assert_eq!(items.len(), 1 + 16 + 1 + 10 + 5);
+        assert_eq!(items[28], Item::Picture);
         assert_eq!(*items.last().unwrap(), Item::Volume);
-        for _ in 0..27 {
+        for _ in 0..28 {
             scr.update(&act(Action::Down), &mut ctx);
         }
         assert_eq!(scr.current_item(&ctx), Some(Item::Picture));
@@ -1368,7 +1387,7 @@ mod tests {
         assert_eq!(scr.spread(), 2);
         scr.update(&act(Action::NextPage), &mut ctx);
         assert_eq!(scr.spread(), 2, "the last spread stays");
-        assert_eq!(scr.items(&ctx), vec![Item::Autosave, Item::OpenFolder]);
+        assert_eq!(scr.items(&ctx), vec![Item::Zapper, Item::FourScore, Item::Autosave, Item::OpenFolder, Item::Rewind]);
         scr.update(&act(Action::PrevPage), &mut ctx);
         scr.update(&act(Action::PrevPage), &mut ctx);
         assert_eq!(scr.spread(), 0);
@@ -1559,9 +1578,21 @@ mod tests {
         assert_eq!(ctx.settings.pacing, Pacing::WallClock);
 
         scr.update(&act(Action::NextPage), &mut ctx);
+        assert_eq!(scr.current_item(&ctx), Some(Item::Zapper));
+        scr.update(&act(Action::Right), &mut ctx);
+        assert!(ctx.settings.zapper);
+        scr.update(&act(Action::Down), &mut ctx);
+        scr.update(&act(Action::Confirm), &mut ctx);
+        assert!(ctx.settings.four_score);
+        scr.update(&act(Action::Down), &mut ctx);
         assert_eq!(scr.current_item(&ctx), Some(Item::Autosave));
         scr.update(&act(Action::Right), &mut ctx);
         assert_eq!(ctx.settings.autosave_frames, 300);
+        scr.update(&act(Action::Down), &mut ctx);
+        scr.update(&act(Action::Down), &mut ctx);
+        assert_eq!(scr.current_item(&ctx), Some(Item::Rewind));
+        scr.update(&act(Action::Right), &mut ctx);
+        assert_eq!(ctx.settings.rewind_seconds, 30);
     }
 
     #[test]
@@ -1615,7 +1646,9 @@ mod tests {
         let mut ctx = fx.ctx();
         scr.update(&act(Action::NextPage), &mut ctx);
         scr.update(&act(Action::NextPage), &mut ctx);
-        scr.update(&act(Action::Down), &mut ctx);
+        for _ in 0..3 {
+            scr.update(&act(Action::Down), &mut ctx);
+        }
         assert_eq!(scr.current_item(&ctx), Some(Item::OpenFolder));
         assert_eq!(scr.update(&act(Action::Confirm), &mut ctx), SettingsOutcome::None, "nothing to open yet");
         ctx.settings.library_folders.push(PathBuf::from("C:\\Games"));

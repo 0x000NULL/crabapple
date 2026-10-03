@@ -28,6 +28,7 @@ mod overlay;
 mod pinned;
 mod pixels;
 mod render_tests;
+mod rewind;
 mod screens;
 mod settings;
 mod window;
@@ -116,7 +117,7 @@ fn run(cli: &Cli) -> Result<()> {
     let mut pads = basket_app::pads::Gamepads::new(app.settings.ports());
 
     while video.is_open() && !app.quit {
-        let polls = pads.poll_ports(&[&app.padmap, &app.padmap]);
+        let polls = pads.poll_ports(&[&app.padmap; 4]);
         let input = video.gather_input([&app.keymap, &app.keymap_p2], &polls, Instant::now());
         app.update(&input, &video)?;
         if app.quit {

@@ -59,6 +59,18 @@ impl Shape {
     }
 }
 
+/// The frame pixel under window point `m`, for a picture of `size` at `scale` whose top-left
+/// is `origin` (the inverse of `Video::present_game`'s letterbox); `None` off the picture.
+pub fn window_to_nes(m: (f32, f32), origin: (i32, i32), size: (u32, u32), scale: u32, shape: Shape) -> Option<(i32, i32)> {
+    let (mx, my) = (m.0.floor() as i32 - origin.0, m.1.floor() as i32 - origin.1);
+    if mx < 0 || my < 0 || mx >= size.0 as i32 || my >= size.1 as i32 {
+        return None;
+    }
+    let x = mx * SCREEN_W as i32 / size.0 as i32;
+    let y = my / scale.max(1) as i32 + shape.rows().start as i32;
+    Some((x, y))
+}
+
 /// Nearest-neighbour upscale of a 256x240 frame into `out` (`out_w` wide), with the picture's
 /// top-left at (x, y): rows `shape.rows()` at `scale`, columns at `scale` (or stretched to 8:7).
 /// Rows and columns that fall outside `out` are skipped.
@@ -179,6 +191,11 @@ pub struct Video {
     pub filter: Filter,
     pub shape: Shape,
     prev: Vec<u32>,
+    /// Where the last game frame went: top-left, size and scale (for the Zapper).
+    picture: Option<((i32, i32), (u32, u32), u32)>,
+    /// Players 3 and 4 (third and fourth gamepads, for a Four Score): low and high byte.
+    pub extra_mask: u16,
+    crosshair: bool,
 }
 
 impl Video {
@@ -199,6 +216,9 @@ impl Video {
             filter: Filter::None,
             shape: Shape::default(),
             prev: Vec::new(),
+            picture: None,
+            extra_mask: 0,
+            crosshair: false,
         })
     }
 
@@ -229,6 +249,7 @@ impl Video {
         let (pw, ph) = self.shape.size_at(scale);
         let (x, y) = ((w as i32 - pw as i32) / 2, (h as i32 - ph as i32) / 2);
         self.buf.fill(pack(bg));
+        self.picture = Some(((x, y), (pw, ph), scale));
         scale_into_at(fb, crate::pixels::lut(), scale as usize, self.shape, &mut self.buf, w, x, y);
         match self.filter {
             Filter::None => {}
@@ -240,6 +261,7 @@ impl Video {
 
     /// Present a window-resolution canvas (it is resized to the window first by the caller).
     pub fn present_canvas(&mut self, canvas: &Canvas) -> Result<()> {
+        self.picture = None;
         let (w, h) = self.ensure_buf();
         canvas.to_0rgb(&mut self.buf);
         if self.buf.len() != w * h {
@@ -291,7 +313,29 @@ impl Video {
         // An NES mask is one byte, so port 2 rides in the high byte of `game_mask` (UiInput is
         // the shared snapshot); `App` hands the two bytes to the two ports.
         let game_mask = game_mask | game_mask_p2 << 8;
+        self.extra_mask = crate::input::sanitize(pad(2).mask) | crate::input::sanitize(pad(3).mask) << 8;
         UiInput { pressed, repeated, down, chars, mouse, mouse_down, clicked, wheel, actions: acts, pad_buttons, game_mask }
+    }
+
+    /// The Zapper as the mouse holds it: aimed at the picture point under the cursor (off the
+    /// picture = at no light), the left button pulls the trigger, the right one fires away
+    /// from the screen. `None` while no game frame is shown.
+    pub fn zapper(&self) -> Option<nes_core::Zapper> {
+        let (origin, size, scale) = self.picture?;
+        let m = self.window.get_mouse_pos(MouseMode::Pass).unwrap_or((-1.0, -1.0));
+        let right = self.window.get_mouse_down(MouseButton::Right);
+        let aim = if right { None } else { window_to_nes(m, origin, size, scale, self.shape) };
+        let (x, y) = aim.unwrap_or((-1, -1));
+        Some(nes_core::Zapper { x, y, trigger: right || self.window.get_mouse_down(MouseButton::Left) })
+    }
+
+    /// A crosshair over the game while the Zapper is plugged in, the arrow otherwise.
+    pub fn set_crosshair(&mut self, on: bool) {
+        if on == self.crosshair {
+            return;
+        }
+        self.crosshair = on;
+        self.window.set_cursor_style(if on { minifb::CursorStyle::Crosshair } else { minifb::CursorStyle::Arrow });
     }
 
     pub fn is_key_down(&self, k: Key) -> bool {
@@ -392,5 +436,25 @@ mod tests {
         let mut small = vec![0u32; 100 * 100];
         scale_into_at(&fb, lut, 2, Shape { crop: true, aspect_8_7: true }, &mut small, 100, -50, -30);
         assert_eq!(small[0], lut[0x1A]);
+    }
+
+    #[test]
+    fn window_points_map_back_to_frame_pixels() {
+        let plain = Shape::default();
+        // 3x picture at (100, 20): 768x720
+        let (o, size) = ((100, 20), plain.size_at(3));
+        assert_eq!(window_to_nes((100.0, 20.0), o, size, 3, plain), Some((0, 0)));
+        assert_eq!(window_to_nes((100.0 + 767.0, 20.0 + 719.0), o, size, 3, plain), Some((255, 239)));
+        assert_eq!(window_to_nes((99.0, 30.0), o, size, 3, plain), None, "left of the picture");
+        assert_eq!(window_to_nes((868.0, 30.0), o, size, 3, plain), None, "right of it");
+        assert_eq!(window_to_nes((-1.0, -1.0), o, size, 3, plain), None, "no mouse");
+        // cropped and 8:7 at 2x: rows start at line 8, columns are 8/7 wide
+        let tv = Shape { crop: true, aspect_8_7: true };
+        let size = tv.size_at(2);
+        assert_eq!(size, (585, 448));
+        assert_eq!(window_to_nes((0.0, 0.0), (0, 0), size, 2, tv), Some((0, 8)));
+        assert_eq!(window_to_nes((584.0, 447.0), (0, 0), size, 2, tv), Some((255, 231)));
+        assert_eq!(window_to_nes((293.0, 224.0), (0, 0), size, 2, tv), Some((128, 120)));
+        assert_eq!(window_to_nes((585.0, 0.0), (0, 0), size, 2, tv), None);
     }
 }

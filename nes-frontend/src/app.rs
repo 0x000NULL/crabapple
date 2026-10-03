@@ -13,6 +13,7 @@ use crate::library::Library;
 use crate::overlay::pause::{Outcome, PauseMenu};
 use crate::overlay::Overlay;
 use crate::pacing::{paced_period, FpsCounter, Pacer};
+use crate::rewind::Rewind;
 use crate::saves::SaveManager;
 use crate::screens::bench::{BenchCtx, BenchOutcome, BenchScreen};
 use crate::screens::library::{LibraryOutcome, LibraryScreen};
@@ -45,6 +46,8 @@ pub enum Screen {
 }
 
 pub const TOAST_TIME: Duration = Duration::from_millis(1500);
+/// Frames between rewind states (rewinding plays back at this many times real speed).
+pub const REWIND_EVERY: u64 = 2;
 
 /// The title a ROM file gives the game: the library's display name of its file name.
 pub fn game_title(rom: &Path) -> String {
@@ -91,6 +94,11 @@ pub struct Session {
     pub autosave_frames: u64,
     /// The CPU hit a KIL opcode (reported once).
     pub jammed: bool,
+    /// The last seconds of play (Settings › Rewind), and whether the last frame went backwards.
+    pub rewind: Rewind,
+    rewinding: bool,
+    /// A Four Score is plugged in (re-applied every frame, since a state load replaces it).
+    pub four_score: bool,
 }
 
 impl Session {
@@ -153,6 +161,9 @@ impl Session {
             last_step: None,
             autosave_frames: 60,
             jammed: false,
+            rewind: Rewind::new(0),
+            rewinding: false,
+            four_score: false,
         })
     }
 
@@ -163,7 +174,14 @@ impl Session {
             self.paced_ms = t0.duration_since(last).as_secs_f64() * 1000.0;
         }
         self.last_step = Some(t0);
+        if self.rewinding {
+            self.rewinding = false;
+            self.resync();
+        }
         let stop = self.nes.run_frame();
+        if self.rewind.enabled() && self.frames.is_multiple_of(REWIND_EVERY) {
+            self.rewind.push(self.nes.save_state());
+        }
         self.host_ms = t0.elapsed().as_secs_f64() * 1000.0;
         self.frames += 1;
         if stop == StopReason::Jammed && !self.jammed {
@@ -220,11 +238,48 @@ impl Session {
         }
     }
 
-    /// The two players' buttons: player 1 in the low byte of the mask, player 2 in the high one
-    /// (`Video::gather_input`).
-    pub fn set_buttons(&mut self, mask: u16) {
+    /// Play one frame backwards: load the newest rewind state and run a frame from it (the
+    /// picture is not part of a state), without sound. False when there is nothing left.
+    pub fn rewind_step(&mut self) -> bool {
+        if !self.rewinding {
+            // the newest state is this frame (or the one before): start one further back
+            self.rewind.pop();
+        }
+        let Some(state) = self.rewind.pop() else { return false };
+        if self.nes.load_state(&state).is_err() {
+            self.rewind.clear();
+            return false;
+        }
+        self.rewinding = true;
+        self.jammed = false;
+        self.nes.set_four_score(self.four_score);
+        self.nes.run_frame();
+        self.nes.drain_audio(&mut self.samples);
+        self.samples.clear();
+        self.fps.tick();
+        true
+    }
+
+    /// Seconds of rewind to keep (0 = off).
+    pub fn set_rewind_seconds(&mut self, secs: u32) {
+        self.rewind.set_capacity((secs as f64 * self.rate / REWIND_EVERY as f64).round() as usize);
+    }
+
+    /// The players' buttons: player 1 in the low byte of `mask`, player 2 in the high one
+    /// (`Video::gather_input`); players 3 and 4 likewise in `extra` (read only through a Four
+    /// Score).
+    pub fn set_buttons(&mut self, mask: u16, extra: u16) {
         self.nes.set_buttons(0, Buttons(mask as u8));
         self.nes.set_buttons(1, Buttons((mask >> 8) as u8));
+        self.nes.set_buttons(2, Buttons(extra as u8));
+        self.nes.set_buttons(3, Buttons((extra >> 8) as u8));
+        // a state load brings back whatever was plugged in when it was saved
+        self.nes.set_four_score(self.four_score);
+    }
+
+    /// Plug the Zapper into port 2 (`None`: player 2's pad).
+    pub fn set_zapper(&mut self, z: Option<nes_core::Zapper>) {
+        self.nes.set_zapper(z);
     }
 
     /// Press the console's reset button.
@@ -472,6 +527,8 @@ impl App {
     pub fn start_game(&mut self, rom: &Path) -> Result<()> {
         let mut s = Session::new(rom, self.settings.audio, self.settings.audio_device.as_deref(), self.settings.volume)?;
         s.autosave_frames = self.settings.autosave_frames;
+        s.four_score = self.settings.four_score;
+        s.set_rewind_seconds(self.settings.rewind_seconds);
         self.title_is_library = false;
         self.slot_cursor = s.slots.latest().map(|m| m.slot).unwrap_or(1);
         self.session = Some(s);
@@ -525,6 +582,8 @@ impl App {
         self.ff_limit = self.settings.ff_limit.factor();
         if let Some(s) = self.session.as_mut() {
             s.autosave_frames = self.settings.autosave_frames;
+            s.four_score = self.settings.four_score;
+            s.set_rewind_seconds(self.settings.rewind_seconds);
             let gain = crate::audio::volume_gain(self.settings.volume);
             match self.settings.audio {
                 AudioMode::Off => {
@@ -784,7 +843,7 @@ impl App {
             }
         }
         s.set_fast(video.is_key_down(self.hotkeys.fast_forward));
-        s.set_buttons(input.game_mask);
+        s.set_buttons(input.game_mask, video.extra_mask);
         if !s.paused || self.step {
             s.step();
         }
@@ -929,11 +988,17 @@ impl App {
                     self.open_states(Back::Game, None);
                     return Ok(());
                 }
+                // held, not pressed: read below
+                Hotkey::Rewind => {}
             }
         }
-        s.set_fast(video.is_key_down(self.hotkeys.fast_forward));
-        s.set_buttons(input.game_mask);
-        if !s.paused || self.step {
+        let rewinding = !s.paused && self.hotkeys.key_for(Hotkey::Rewind).is_some_and(|k| video.is_key_down(k));
+        s.set_fast(video.is_key_down(self.hotkeys.fast_forward) && !rewinding);
+        s.set_buttons(input.game_mask, video.extra_mask);
+        s.set_zapper(if self.settings.zapper { video.zapper() } else { None });
+        if rewinding {
+            s.rewind_step();
+        } else if !s.paused || self.step {
             s.step();
             if self.opts.exit_after.is_some_and(|n| s.frames >= n) {
                 self.quit = true;
@@ -945,6 +1010,7 @@ impl App {
     /// Draw the current screen and present it.
     pub fn render(&mut self, video: &mut Video) -> Result<()> {
         let (w, h) = video.size();
+        video.set_crosshair(self.settings.zapper && self.screen == Screen::Game && self.session.as_ref().is_some_and(|s| s.menu.is_none()));
         match self.screen {
             Screen::Game => {
                 let scale = self.picture_scale(w as u32, h as u32);
@@ -1087,6 +1153,34 @@ mod tests {
     }
 
     #[test]
+    fn rewind_steps_back_through_recent_frames() {
+        let dir = std::env::temp_dir().join(format!("crabapple-rewind-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let rom = dir.join("Loop (USA).nes");
+        std::fs::write(&rom, crate::glue::tests::test_rom(false)).unwrap();
+        let mut s = Session::new(&rom, AudioMode::Off, None, 10).unwrap();
+        s.set_rewind_seconds(1);
+        assert_eq!(s.rewind.len(), 0);
+        for _ in 0..200 {
+            s.step();
+        }
+        let cap = (60.0988f64 / REWIND_EVERY as f64).round() as usize;
+        assert_eq!(s.rewind.len(), cap, "one second of states");
+        let now = s.nes.bus.ppu.frame;
+        assert!(s.rewind_step());
+        let back = s.nes.bus.ppu.frame;
+        assert!(back < now && back + 2 * REWIND_EVERY >= now, "{back} vs {now}");
+        while s.rewind_step() {}
+        assert!(s.nes.bus.ppu.frame + 55 < now, "about a second back");
+        s.step();
+        assert!(s.rewind.len() <= 1, "play resumes and records again");
+        s.set_rewind_seconds(0);
+        assert!(!s.rewind_step(), "off");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn a_session_runs_resets_and_saves_slots() {
         let dir = std::env::temp_dir().join(format!("crabapple-app-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -1096,9 +1190,18 @@ mod tests {
         let mut s = Session::new(&rom, AudioMode::Off, None, 10).unwrap();
         assert_eq!((s.game.as_str(), s.save.as_str()), ("Loop", "battery"));
         assert!((s.rate - 60.0988).abs() < 1e-3);
-        s.set_buttons(0x0201);
+        s.four_score = true;
+        s.set_buttons(0x0201, 0x0804);
         assert_eq!(s.nes.bus.pads.buttons[0].0, 0x01);
         assert_eq!(s.nes.bus.pads.buttons[1].0, 0x02, "player 2 in the high byte");
+        assert_eq!((s.nes.bus.pads.buttons[2].0, s.nes.bus.pads.buttons[3].0), (0x04, 0x08), "players 3 and 4");
+        assert!(s.nes.bus.pads.four_score);
+        s.four_score = false;
+        s.set_buttons(0x0201, 0);
+        assert!(!s.nes.bus.pads.four_score);
+        s.set_zapper(Some(nes_core::Zapper { x: 10, y: 20, trigger: true }));
+        assert_eq!(s.nes.bus.pads.zapper.map(|z| (z.x, z.y, z.trigger)), Some((10, 20, true)));
+        s.set_zapper(None);
         for _ in 0..3 {
             s.step();
         }

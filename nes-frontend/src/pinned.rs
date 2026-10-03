@@ -34,13 +34,13 @@ const PINS: &[(&str, u64)] = &[
     ("overlay-save", 0xC26DD45E63D4D8CA),
     ("overlay-thumb", 0x1CC93BDF2F496946),
     ("overlay-toast", 0xCC07F731C3DF6660),
-    ("settings-960-controls", 0x696EA37902853356),
-    ("settings-960-system", 0x362B2B233E7612EE),
-    ("settings-controls", 0x7700A17CCBD2357E),
-    ("settings-controls-p2", 0x1C2A77E8B5B53BAF),
-    ("settings-rebind", 0xB7FF9931951BC56D),
-    ("settings-saves", 0xF4EEA7456D635897),
-    ("settings-system", 0xE18E0709A2B424C0),
+    ("settings-960-controls", 0x6CDA748433611C35),
+    ("settings-960-system", 0xAF58A37F10039CAF),
+    ("settings-controls", 0xED57F71F96DE8D59),
+    ("settings-controls-p2", 0xB36E6511D9DE0C7E),
+    ("settings-rebind", 0x5072E33A1EFB6217),
+    ("settings-saves", 0x7399C4CD832A0103),
+    ("settings-system", 0x81A9804D7927034F),
     ("slot-file", 0x71753FE3939A241A),
     ("states", 0xDC8021C5E2972048),
     ("states-960", 0x7AF52BC8EDED93D9),
@@ -221,6 +221,7 @@ autosave_frames = 60
 crop_overscan = false
 ff_limit = "x4"
 filter = "scanlines"
+four_score = false
 future_key = "kept"
 library_folders = [
     "C:/Games",
@@ -229,11 +230,13 @@ library_folders = [
 pacing = "audio_clocked"
 picture = "largest"
 pixel_aspect = "square"
+rewind_seconds = 10
 volume = 10
 window = [
     1280,
     800,
 ]
+zapper = false
 
 [future_table]
 x = 1
@@ -258,6 +261,7 @@ frame_step = "N"
 load_state = "F3"
 pause = "P"
 reset = "F4"
+rewind = "Bksp"
 save_now = "F5"
 save_state = "F1"
 save_states = "F2"

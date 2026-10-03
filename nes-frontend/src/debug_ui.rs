@@ -27,6 +27,8 @@ pub enum Hotkey {
     SaveStates,
     /// F4: press the console's reset button
     Reset,
+    /// Backspace, held: play backwards through the last seconds (Settings › Rewind)
+    Rewind,
 }
 
 /// Default hotkeys; `HotkeyMap` carries the live (rebindable) copy.
@@ -42,6 +44,7 @@ pub const HOTKEYS: &[(Key, Hotkey)] = &[
     (Key::F12, Hotkey::Bench),
     (Key::F2, Hotkey::SaveStates),
     (Key::F4, Hotkey::Reset),
+    (Key::Backspace, Hotkey::Rewind),
 ];
 
 /// Live hotkey bindings (Settings can change them).
