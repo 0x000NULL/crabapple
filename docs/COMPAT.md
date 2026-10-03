@@ -58,13 +58,17 @@ reports only on screen: the frame was reviewed and its hash pinned.
 | pal_apu_tests 01-11 | PASS | run as PAL (manifest `region = "pal"`); result code at $F8 |
 | blargg_apu_2005.07.30 01-11 (NTSC) | PASS | screen ($01) |
 
-The PAL and Dendy PPUs swap the red/green emphasis bits (`palette::table_for`). The frontend
-still uses the NTSC table.
+The PAL and Dendy PPUs swap the red/green emphasis bits (`palette::table_for`); the player
+switches to that table when a PAL or Dendy game loads. The NTSC filter encodes and decodes the
+NTSC signal for every region (a PAL decoder isn't modelled).
 
 ## Input devices
 
 The Four Score (24-bit stream with signature) and the Zapper (light from the beam position and
-pixel brightness) are covered by core unit tests. The frontend doesn't expose them yet.
+pixel brightness) are covered by core unit tests. In the player both are under Settings ›
+Accessories: the Zapper follows the mouse (left button fires, right button fires away from the
+screen) and the Four Score takes players 3 and 4 from the third and fourth gamepads. Players 3
+and 4 have no keyboard bindings.
 
 ## Mappers
 

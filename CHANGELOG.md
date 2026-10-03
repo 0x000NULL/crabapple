@@ -23,8 +23,11 @@
   FCG with 24C01/24C02 EEPROM saves, and about 30 more boards (Jaleco, Taito, Irem, Sunsoft,
   Namco variants, discrete). Of the 1,393-set library, 1,042 reach a moving picture
   (`docs/library-compat.md`).
-- M9 (partial): PAL and Dendy timing (pal_apu_tests 10/10), savestates (`NESS` v1), the Zapper,
-  the Four Score, and region palettes.
+- M9: PAL and Dendy timing (pal_apu_tests 10/10), savestates (`NESS` v1), the Zapper, the Four
+  Score, and region palettes. In the player: the PAL/Dendy colour table for PAL games, the
+  Zapper on the mouse and the Four Score (players 3-4 on gamepads 3-4) under Settings ›
+  Accessories, rewind (hold Backspace; up to 30 s, delta-coded states), and an NTSC composite
+  filter (8 samples per dot with the subcarrier phase tracked from power-on, decoded to YIQ).
 - M3: the desktop player, Strawberry's frontend on the shared fruit-basket v0.1.0 crates. A
   library of cartridges with title-screen labels (CRC32 codes, battery saves marked), the game
   at whole-number scales on a dark letterbox, a pause menu drawn in the picture (resume, save

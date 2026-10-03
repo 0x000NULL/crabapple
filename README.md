@@ -18,6 +18,8 @@ Where it stands:
   expansion audio.
 - Of a 1,393-set No-Intro library, 1,042 titles run to a moving picture headless. SMB, Zelda,
   Mega Man 1-6, Castlevania I-III, Metroid, Kirby, SMB3, Punch-Out!! and Battletoads all play.
+- The player has save states, rewind (hold Backspace), an NTSC composite filter, the Zapper on
+  the mouse, the Four Score, and PAL colours for PAL games.
 
 `PROGRESS.md` gives the current state, `docs/COMPAT.md` lists every test ROM and title with its
 result, and `docs/library-compat.md` has the library sweep.
