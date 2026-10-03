@@ -75,8 +75,15 @@ pub fn glyph(ch: char) -> [u8; 5] {
         '=' => [0b00000, 0b11111, 0b00000, 0b11111, 0b00000],
         '*' => [0b00000, 0b10101, 0b01110, 0b10101, 0b00000],
         '#' => [0b01010, 0b11111, 0b01010, 0b11111, 0b01010],
-        _ => [0b11111, 0b10001, 0b10001, 0b10001, 0b11111],
+        _ => TOFU,
     }
+}
+
+const TOFU: [u8; 5] = [0b11111, 0b10001, 0b10001, 0b10001, 0b11111];
+
+/// The font draws `ch` (anything else is a box).
+pub fn has_glyph(ch: char) -> bool {
+    glyph(ch) != TOFU
 }
 
 /// Width in pixels of a string on one line (no trailing advance gap).

@@ -12,6 +12,7 @@
 
 use crate::apu::Apu;
 use crate::cart::Region;
+use crate::cheats::Cheat;
 use crate::cpu::CpuBus;
 use crate::input::Controllers;
 use crate::mappers::Mapper;
@@ -44,6 +45,8 @@ pub struct Bus {
     pad_read_cycle: [u64; 2],
     /// Debug: log writes to $6000-$7FFF? (unused by default)
     pub region: Region,
+    /// Game Genie codes on the cartridge bus (not part of savestates).
+    pub cheats: Vec<Cheat>,
 }
 
 /// The bus's own registers, for savestates (the components it owns are saved separately).
@@ -113,6 +116,7 @@ impl Bus {
             out4016: 0,
             out_applied: 0,
             region,
+            cheats: Vec::new(),
         }
     }
 
@@ -229,6 +233,10 @@ impl Bus {
                 bit | (self.open_bus & 0xE0)
             }
             0x4000..=0x401F => self.open_bus,
+            0x8000.. if !self.cheats.is_empty() => {
+                let rom = self.mapper.cpu_read(addr).unwrap_or(self.open_bus);
+                Cheat::apply(&self.cheats, addr, rom)
+            }
             _ => self.mapper.cpu_read(addr).unwrap_or(self.open_bus),
         };
         self.open_bus = v;

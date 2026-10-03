@@ -10,7 +10,8 @@ use crate::config::{self, Cli, AUDIO_PACE_MAX_ADJUST, FAST_FORWARD_PRESENT, TITL
 use crate::debug_ui::{self, Hotkey, HotkeyMap, TitleInfo};
 use crate::glue::{Machine, NES_SLOTS};
 use crate::library::Library;
-use crate::overlay::pause::{Outcome, PauseMenu};
+use crate::cheats::CheatList;
+use crate::overlay::pause::{CheatRow, Outcome, PauseMenu};
 use crate::overlay::Overlay;
 use crate::pacing::{paced_period, FpsCounter, Pacer};
 use crate::rewind::Rewind;
@@ -107,6 +108,9 @@ pub struct Session {
     zapper: Option<nes_core::Zapper>,
     /// Frames run ahead of the real one and shown in its place (Settings › Run-ahead, 0-2).
     pub run_ahead: u8,
+    /// The game's Game Genie codes, and whether they changed since the pause menu opened.
+    pub cheats: CheatList,
+    cheats_changed: bool,
 }
 
 impl Session {
@@ -125,6 +129,8 @@ impl Session {
             Err(e) => eprintln!("warning: {e:#}"),
         }
         let slots = crate::glue::scan_slots(rom);
+        let cheats = CheatList::load(rom);
+        nes.set_cheats(&cheats.active());
         let audio = if audio_mode == AudioMode::Off {
             None
         } else {
@@ -177,6 +183,8 @@ impl Session {
             input: (0, 0),
             zapper: None,
             run_ahead: 0,
+            cheats,
+            cheats_changed: false,
         })
     }
 
@@ -347,6 +355,34 @@ impl Session {
         frames_to_secs(self.nes.bus.ppu.frame, self.rate)
     }
 
+    /// The cheat list as the pause menu shows it.
+    pub fn cheat_rows(&self) -> Vec<CheatRow> {
+        self.cheats
+            .entries
+            .iter()
+            .map(|e| CheatRow { label: e.label().to_string(), code: e.code.clone(), on: e.on, bad: e.parsed().is_none() })
+            .collect()
+    }
+
+    /// Plug in the codes switched on and write the file.
+    pub fn cheats_edited(&mut self) -> Result<()> {
+        self.nes.set_cheats(&self.cheats.active());
+        self.cheats_changed = true;
+        self.cheats.save()
+    }
+
+    /// "2 CHEATS ON" (or OFF) once the menu closes, when the codes changed.
+    fn cheats_summary(&mut self) -> Option<String> {
+        if !std::mem::take(&mut self.cheats_changed) {
+            return None;
+        }
+        Some(match self.cheats.active().len() {
+            0 => "CHEATS OFF".to_string(),
+            1 => "1 CHEAT ON".to_string(),
+            n => format!("{n} CHEATS ON"),
+        })
+    }
+
     pub fn show_toast(&mut self, text: impl Into<String>) {
         let text = text.into();
         println!("{text}");
@@ -419,6 +455,15 @@ impl Session {
         }
         &self.scratch[..]
     }
+}
+
+/// After a cheat-list change: plug the codes in, write the file, refresh the menu's rows.
+fn cheats_edited(s: &mut Session, menu: &mut PauseMenu, now: Instant) {
+    if let Err(e) = s.cheats_edited() {
+        eprintln!("cheats: {e:#}");
+        menu.show_message("CHEATS NOT SAVED", now);
+    }
+    menu.cheats = s.cheat_rows();
 }
 
 /// Run-time options: the command line plus what the settings file resolved to.
@@ -613,6 +658,12 @@ impl App {
         s.autosave_frames = self.settings.autosave_frames;
         s.four_score = self.settings.four_score;
         s.run_ahead = self.settings.run_ahead;
+        if !s.cheats.active().is_empty() {
+            s.cheats_changed = true;
+            if let Some(t) = s.cheats_summary() {
+                s.show_toast(t);
+            }
+        }
         if let Some(p) = self.opts.record_input.take() {
             if s.nes.save_data().is_some_and(|d| d.iter().any(|&b| b != 0)) {
                 eprintln!("record-input: this game has a battery save; the harness replays from blank RAM");
@@ -967,6 +1018,9 @@ impl App {
 
         // --- pause menu ----------------------------------------------------------------------
         if let Some(mut menu) = s.menu.take() {
+            if menu.typing() {
+                hotkeys.clear();
+            }
             let mut keep = true;
             if hotkeys.contains(&Hotkey::Pause) {
                 keep = false;
@@ -1025,6 +1079,19 @@ impl App {
                     self.open_bench();
                     return Ok(());
                 }
+                Outcome::ToggleCheat(i) => {
+                    s.cheats.toggle(i);
+                    cheats_edited(s, &mut menu, now);
+                }
+                Outcome::DeleteCheat(i) => {
+                    s.cheats.remove(i);
+                    cheats_edited(s, &mut menu, now);
+                }
+                Outcome::AddCheat(code, name) => {
+                    s.cheats.add(&code, &name);
+                    cheats_edited(s, &mut menu, now);
+                    menu.cheat_added();
+                }
                 Outcome::Quit => {
                     self.end_game();
                     if self.opts.exit_on_quit {
@@ -1037,6 +1104,9 @@ impl App {
                 s.menu = Some(menu);
             } else {
                 s.set_paused(false);
+                if let Some(t) = s.cheats_summary() {
+                    s.show_toast(t);
+                }
             }
             if self.step {
                 s.step();
@@ -1049,7 +1119,9 @@ impl App {
             match hk {
                 Hotkey::Pause => {
                     s.set_paused(true);
-                    s.menu = Some(PauseMenu::new(slot));
+                    let mut menu = PauseMenu::new(slot);
+                    menu.cheats = s.cheat_rows();
+                    s.menu = Some(menu);
                 }
                 Hotkey::FrameStep => self.step = s.paused,
                 Hotkey::DumpIo => debug_ui::dump_io(&s.nes),
@@ -1298,6 +1370,31 @@ mod tests {
         prg[0x3FFC..0x3FFE].copy_from_slice(&[0x00, 0x80]);
         prg[0x3FFE..0x4000].copy_from_slice(&[0x00, 0x80]);
         rom
+    }
+
+    #[test]
+    fn a_session_plugs_in_the_games_cheats() {
+        let dir = std::env::temp_dir().join(format!("crabapple-cheat-session-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let rom = dir.join("Loop (USA).nes");
+        std::fs::write(&rom, crate::glue::tests::test_rom(false)).unwrap();
+        std::fs::write(
+            crate::cheats::cheats_path(&rom),
+            "[[code]]\ncode = \"8001:00\"\nname = \"Stuck\"\n\n[[code]]\ncode = \"SXIOPO\"\non = false\n",
+        )
+        .unwrap();
+        let mut s = Session::new(&rom, AudioMode::Off, None, 10).unwrap();
+        assert_eq!(s.nes.bus.cheats, vec![nes_core::Cheat::parse("8001:00").unwrap()], "only the codes switched on");
+        let rows = s.cheat_rows();
+        assert_eq!((rows[0].label.as_str(), rows[1].label.as_str(), rows[1].on), ("Stuck", "SXIOPO", false));
+        s.cheats.toggle(1);
+        s.cheats_edited().unwrap();
+        assert_eq!(s.nes.bus.cheats.len(), 2);
+        assert_eq!(s.cheats_summary().as_deref(), Some("2 CHEATS ON"));
+        assert_eq!(s.cheats_summary(), None, "once per change");
+        assert_eq!(crate::cheats::CheatList::load(&rom).active().len(), 2, "written to the file");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

@@ -11,7 +11,7 @@
 #![cfg(test)]
 
 use crate::config::{SCREEN_H, SCREEN_W};
-use crate::overlay::pause::{Mode, PauseMenu, SlotInfo};
+use crate::overlay::pause::{CheatRow, Entry, Mode, PauseMenu, SlotInfo};
 use crate::overlay::{thumb_from_frame, Overlay};
 use crate::ui::Canvas;
 use std::time::Instant;
@@ -27,11 +27,16 @@ const PINS: &[(&str, u64)] = &[
     ("library-empty", 0x14FB75CC207D535D),
     ("library-empty-nofolder", 0xF2C93A38DD219B40),
     ("library-unreadable", 0x140017A2BB736550),
-    ("overlay-load", 0x11E1603C7577E875),
-    ("overlay-load-p2", 0x8A2BB97D0686F1C6),
-    ("overlay-main", 0x3112B3B8B57D3721),
-    ("overlay-message", 0x401CE49658FE9A67),
-    ("overlay-save", 0xC26DD45E63D4D8CA),
+    ("overlay-cheats", 0xCAA78295D9B24C51),
+    ("overlay-cheats-add", 0x21A0EC1793C29010),
+    ("overlay-entry", 0x56151C878F7F5443),
+    ("overlay-entry-error", 0xD24C335841383D88),
+    ("overlay-entry-name", 0xAA71914901BB6141),
+    ("overlay-load", 0x54A219DB6784537F),
+    ("overlay-load-p2", 0xF0A84F5E08059376),
+    ("overlay-main", 0x5C408D2EA1AABE9B),
+    ("overlay-message", 0x28A1B7FA4B5FD00C),
+    ("overlay-save", 0xA82B28071CC59116),
     ("overlay-thumb", 0x1CC93BDF2F496946),
     ("overlay-toast", 0xCC07F731C3DF6660),
     ("settings-960-controls", 0x232496D9D5F1C2A2),
@@ -140,7 +145,27 @@ fn pinned_overlay() {
         let mut fb = base.clone();
         let mut o = Overlay::new(&mut fb);
         o.dim();
-        let menu = PauseMenu { sel, mode, page, slot_sel: 1, message: None };
+        let menu = PauseMenu { sel, mode, page, slot_sel: 1, ..PauseMenu::new(1) };
+        menu.draw(&mut o, &slots, now);
+        check_frame(name, &fb);
+    }
+    // the cheat list (one code off, one that does not parse) and ADD CODE
+    let cheats = vec![
+        CheatRow { label: "INFINITE LIVES".into(), code: "SXIOPO".into(), on: true, bad: false },
+        CheatRow { label: "START ON WORLD 8 AND MORE".into(), code: "91D9:AD".into(), on: false, bad: false },
+        CheatRow { label: "SXIOPB".into(), code: "SXIOPB".into(), on: true, bad: true },
+    ];
+    for (name, mode, cheat_sel, entry) in [
+        ("overlay-cheats", Mode::Cheats, 1usize, Entry::default()),
+        ("overlay-cheats-add", Mode::Cheats, 0, Entry::default()),
+        ("overlay-entry", Mode::Entry, 0, Entry { code: "SXIOPO".into(), ..Default::default() }),
+        ("overlay-entry-error", Mode::Entry, 0, Entry { code: "SXIOPB".into(), error: Some("NO B IN GAME GENIE CODES".into()), ..Default::default() }),
+        ("overlay-entry-name", Mode::Entry, 0, Entry { code: "SXIOPO".into(), name: "LIVES".into(), naming: true, error: None }),
+    ] {
+        let mut fb = base.clone();
+        let mut o = Overlay::new(&mut fb);
+        o.dim();
+        let menu = PauseMenu { sel: 3, mode, cheats: cheats.clone(), cheat_sel, entry, ..PauseMenu::new(1) };
         menu.draw(&mut o, &slots, now);
         check_frame(name, &fb);
     }
@@ -148,7 +173,7 @@ fn pinned_overlay() {
     Overlay::new(&mut fb).toast("SAVED TO SLOT 2");
     check_frame("overlay-toast", &fb);
     let mut fb = base.clone();
-    let mut m = PauseMenu { sel: 0, mode: Mode::Main, page: 0, slot_sel: 0, message: None };
+    let mut m = PauseMenu::new(1);
     m.show_message("NOTHING IN SLOT 4", now);
     m.draw(&mut Overlay::new(&mut fb), &slots, now);
     check_frame("overlay-message", &fb);

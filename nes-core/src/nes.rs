@@ -110,6 +110,11 @@ impl Nes {
         self.bus.pads.zapper = z;
     }
 
+    /// Plug in Game Genie codes (empty: none). They outlive resets and state loads.
+    pub fn set_cheats(&mut self, cheats: &[crate::Cheat]) {
+        self.bus.cheats = cheats.to_vec();
+    }
+
     pub fn drain_audio(&mut self, out: &mut Vec<[i16; 2]>) {
         out.append(&mut self.bus.apu.samples);
     }

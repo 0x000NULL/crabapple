@@ -1,19 +1,31 @@
 //! 02 Paused: the pause menu drawn at native resolution inside the frame (Strawberry's
 //! `SCREENS.md`, laid out for 256x240 and clear of the 8-line overscan).
 //!
-//! Main window at (16, 16) 92x120 with RESUME / SAVE STATE / LOAD STATE / RESET / SETTINGS /
-//! BENCH / QUIT; submenu at (116, 16) 124x120 with a 2x2 grid of 32x30 slot thumbnails (pages of
-//! four, SELECT/START to turn); bar at (16, 144) 224x24 with the selected slot's summary and the
-//! two actions.
+//! Main window at (16, 16) 92x120 with RESUME / SAVE STATE / LOAD STATE / CHEATS / RESET /
+//! SETTINGS / BENCH / QUIT; submenu at (116, 16) 124x120 with a 2x2 grid of 32x30 slot
+//! thumbnails (pages of four, SELECT/START to turn) or the cheat list; bar at (16, 144) 224x24
+//! with the selection's summary and the actions.
+//!
+//! CHEATS lists the game's codes under an ADD CODE row: A switches one on or off, SELECT (or
+//! Delete) twice removes it. ADD CODE types a code, then an optional name, on the keyboard:
+//! while typing, letters are text (not menu buttons or hotkeys), Enter goes on, Esc goes back.
 
 use super::{font5x5, Overlay, Thumb, THUMB_H, THUMB_W};
 use crate::pixels::{DIM, INK, RED};
 use crate::ui::fmt::fmt_play;
 use crate::ui::input::{Action, UiInput};
 use crate::ui::tokens::pixel::MENU_PITCH;
+use minifb::Key;
 use std::time::{Duration, Instant};
 
-pub const ITEMS: [&str; 7] = ["RESUME", "SAVE STATE", "LOAD STATE", "RESET", "SETTINGS", "BENCH", "QUIT"];
+pub const ITEMS: [&str; 8] = ["RESUME", "SAVE STATE", "LOAD STATE", "CHEATS", "RESET", "SETTINGS", "BENCH", "QUIT"];
+/// Cheat rows shown at once (the ADD CODE row included), their pitch, and the longest label.
+const CHEAT_ROWS: usize = 10;
+const CHEAT_PITCH: i32 = 10;
+const LABEL_CHARS: usize = 15;
+/// The longest code (`AAAA?CC:VV`) and name typed.
+const CODE_CHARS: usize = 10;
+const NAME_CHARS: usize = LABEL_CHARS;
 pub const MESSAGE_TIME: Duration = Duration::from_millis(1500);
 
 /// Window geometry in native pixels: (x, y, w, h).
@@ -26,6 +38,29 @@ pub enum Mode {
     Main,
     Save,
     Load,
+    Cheats,
+    /// Typing a new code (then its name).
+    Entry,
+}
+
+/// A cheat as the menu shows it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CheatRow {
+    pub label: String,
+    pub code: String,
+    pub on: bool,
+    /// The code does not parse (kept in the file, never applied).
+    pub bad: bool,
+}
+
+/// The ADD CODE text fields.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Entry {
+    pub code: String,
+    pub name: String,
+    /// The code was accepted; typing the name.
+    pub naming: bool,
+    pub error: Option<String>,
 }
 
 /// What the pause menu knows about a slot.
@@ -49,6 +84,11 @@ pub enum Outcome {
     Settings,
     Bench,
     Quit,
+    /// Switch cheat `i` on or off.
+    ToggleCheat(usize),
+    DeleteCheat(usize),
+    /// A code that parses, and its name (may be empty).
+    AddCheat(String, String),
 }
 
 #[derive(Clone, Debug)]
@@ -58,6 +98,14 @@ pub struct PauseMenu {
     pub page: usize,
     pub slot_sel: usize,
     pub message: Option<(String, Instant)>,
+    /// The game's codes; the app refreshes them after every change.
+    pub cheats: Vec<CheatRow>,
+    /// Cheat-list row: 0 = ADD CODE, i + 1 = `cheats[i]`; and the first row shown.
+    pub cheat_sel: usize,
+    pub cheat_top: usize,
+    /// The row SELECT was pressed on once (a second press deletes it).
+    pub delete_armed: Option<usize>,
+    pub entry: Entry,
 }
 
 impl Default for PauseMenu {
@@ -70,7 +118,42 @@ impl PauseMenu {
     /// `slot` is the current slot (1..=8): the submenu opens on it.
     pub fn new(slot: u8) -> Self {
         let s = (slot.max(1) - 1) as usize;
-        PauseMenu { sel: 0, mode: Mode::Main, page: s / 4, slot_sel: s % 4, message: None }
+        PauseMenu {
+            sel: 0,
+            mode: Mode::Main,
+            page: s / 4,
+            slot_sel: s % 4,
+            message: None,
+            cheats: Vec::new(),
+            cheat_sel: 0,
+            cheat_top: 0,
+            delete_armed: None,
+            entry: Entry::default(),
+        }
+    }
+
+    /// Typing into a text field: keys are text, not buttons or hotkeys.
+    pub fn typing(&self) -> bool {
+        self.mode == Mode::Entry
+    }
+
+    /// Back to the cheat list after an ADD CODE (the new code selected).
+    pub fn cheat_added(&mut self) {
+        self.mode = Mode::Cheats;
+        self.entry = Entry::default();
+        self.cheat_sel = self.cheats.len();
+        self.scroll_cheats();
+    }
+
+    fn scroll_cheats(&mut self) {
+        let rows = self.cheats.len() + 1;
+        self.cheat_sel = self.cheat_sel.min(rows - 1);
+        if self.cheat_sel < self.cheat_top {
+            self.cheat_top = self.cheat_sel;
+        } else if self.cheat_sel >= self.cheat_top + CHEAT_ROWS {
+            self.cheat_top = self.cheat_sel + 1 - CHEAT_ROWS;
+        }
+        self.cheat_top = self.cheat_top.min(rows.saturating_sub(CHEAT_ROWS));
     }
 
     /// Slot number (1..=8) under the cursor.
@@ -111,14 +194,22 @@ impl PauseMenu {
                             self.mode = Mode::Load;
                             Outcome::None
                         }
-                        3 => Outcome::Reset,
-                        4 => Outcome::Settings,
-                        5 => Outcome::Bench,
+                        3 => {
+                            self.mode = Mode::Cheats;
+                            self.delete_armed = None;
+                            self.scroll_cheats();
+                            Outcome::None
+                        }
+                        4 => Outcome::Reset,
+                        5 => Outcome::Settings,
+                        6 => Outcome::Bench,
                         _ => Outcome::Quit,
                     };
                 }
                 Outcome::None
             }
+            Mode::Cheats => self.handle_cheats(input),
+            Mode::Entry => self.handle_entry(input),
             Mode::Save | Mode::Load => {
                 if input.action(Action::Back) {
                     self.mode = Mode::Main;
@@ -152,6 +243,86 @@ impl PauseMenu {
         }
     }
 
+    fn handle_cheats(&mut self, input: &UiInput) -> Outcome {
+        let rows = self.cheats.len() + 1;
+        let armed = self.delete_armed.take();
+        if input.action(Action::Back) {
+            self.mode = Mode::Main;
+            return Outcome::None;
+        }
+        if input.action(Action::Up) {
+            self.cheat_sel = (self.cheat_sel + rows - 1) % rows;
+        }
+        if input.action(Action::Down) {
+            self.cheat_sel = (self.cheat_sel + 1) % rows;
+        }
+        self.scroll_cheats();
+        if input.action(Action::Confirm) {
+            if self.cheat_sel == 0 {
+                self.mode = Mode::Entry;
+                self.entry = Entry::default();
+                return Outcome::None;
+            }
+            return Outcome::ToggleCheat(self.cheat_sel - 1);
+        }
+        if (input.action(Action::PrevPage) || input.pressed(Key::Delete)) && self.cheat_sel > 0 {
+            if armed == Some(self.cheat_sel) {
+                return Outcome::DeleteCheat(self.cheat_sel - 1);
+            }
+            self.delete_armed = Some(self.cheat_sel);
+        }
+        Outcome::None
+    }
+
+    fn handle_entry(&mut self, input: &UiInput) -> Outcome {
+        // a frame that typed text is text: Z and X are letters here, not A and B
+        let typed: Vec<char> = input.chars.iter().copied().filter(|c| !c.is_control()).collect();
+        let e = &mut self.entry;
+        if !typed.is_empty() {
+            e.error = None;
+        }
+        if e.naming {
+            for c in typed {
+                if e.name.chars().count() < NAME_CHARS && font5x5::has_glyph(c) {
+                    e.name.push(c.to_ascii_uppercase());
+                }
+            }
+        } else {
+            for c in typed {
+                let c = c.to_ascii_uppercase();
+                if e.code.len() < CODE_CHARS && (c.is_ascii_alphanumeric() || c == ':' || c == '?') {
+                    e.code.push(c);
+                }
+            }
+        }
+        let field = if e.naming { &mut e.name } else { &mut e.code };
+        if input.repeated(Key::Backspace) {
+            field.pop();
+        }
+        let no_text = input.chars.is_empty();
+        let back = input.pressed(Key::Escape) || (no_text && input.action(Action::Back));
+        let go = input.pressed(Key::Enter) || input.pressed(Key::NumPadEnter) || (no_text && input.action(Action::Confirm));
+        if back {
+            if e.naming {
+                e.naming = false;
+            } else {
+                self.mode = Mode::Cheats;
+            }
+            return Outcome::None;
+        }
+        if go {
+            if !e.naming {
+                match nes_core::Cheat::parse(&e.code) {
+                    Ok(_) => e.naming = true,
+                    Err(err) => e.error = Some(entry_error(&err)),
+                }
+                return Outcome::None;
+            }
+            return Outcome::AddCheat(e.code.clone(), e.name.clone());
+        }
+        Outcome::None
+    }
+
     /// Draw the menu over an already dimmed frame.
     pub fn draw(&self, o: &mut Overlay, slots: &[Option<SlotInfo>; 8], now: Instant) {
         // main window
@@ -173,8 +344,14 @@ impl PauseMenu {
             o.text(mx + 8, y, item, c);
         }
 
+        if self.mode == Mode::Cheats {
+            self.draw_cheats(o);
+        }
+        if self.mode == Mode::Entry {
+            self.draw_entry(o);
+        }
         // slot submenu
-        if self.mode != Mode::Main {
+        if matches!(self.mode, Mode::Save | Mode::Load) {
             let (sx, sy) = o.window(SUB.0, SUB.1, SUB.2, SUB.3);
             let title = if self.mode == Mode::Save { "SAVE TO SLOT" } else { "LOAD SLOT" };
             o.text(sx, sy, title, INK);
@@ -241,7 +418,106 @@ impl PauseMenu {
                 }
                 o.text_right(right, ty, "B BACK", INK);
             }
+            Mode::Cheats => {
+                let (left, verb) = match self.cheat_sel.checked_sub(1).and_then(|i| self.cheats.get(i)) {
+                    None => (format!("CHEATS · {} ON", self.cheats.iter().filter(|c| c.on && !c.bad).count()), "A ADD"),
+                    Some(c) if c.bad => (format!("{} BAD CODE", c.code), "A TOGGLE"),
+                    Some(c) => (format!("{} {}", c.code, if c.on { "ON" } else { "OFF" }), "A TOGGLE"),
+                };
+                o.text(bx, ty, &left, INK);
+                if self.delete_armed.is_some() {
+                    o.text_right(right, ty, "SELECT AGAIN: DELETE", RED);
+                } else if self.cheat_sel == 0 {
+                    let all = format!("{verb}  B BACK");
+                    o.text(right - font5x5::width(&all), ty, verb, RED);
+                    o.text_right(right, ty, "B BACK", INK);
+                } else {
+                    let all = format!("{verb}  SEL DELETE");
+                    o.text(right - font5x5::width(&all), ty, verb, RED);
+                    o.text_right(right, ty, "SEL DELETE", INK);
+                }
+            }
+            Mode::Entry => {
+                match &self.entry.error {
+                    Some(err) => {
+                        o.text(bx, ty, err, RED);
+                    }
+                    None => {
+                        o.text_right(right, ty, "ENTER OK  ESC BACK", INK);
+                    }
+                }
+            }
         }
+    }
+
+    fn draw_cheats(&self, o: &mut Overlay) {
+        let (sx, sy) = o.window(SUB.0, SUB.1, SUB.2, SUB.3);
+        o.text(sx, sy, "CHEATS", INK);
+        let rows = self.cheats.len() + 1;
+        if rows > CHEAT_ROWS {
+            let pos = format!("{}/{}", self.cheat_sel, self.cheats.len());
+            o.text_right(sx + SUB.2 - 14, sy, &pos, DIM);
+        }
+        for (k, row) in (self.cheat_top..rows.min(self.cheat_top + CHEAT_ROWS)).enumerate() {
+            let y = sy + 12 + k as i32 * CHEAT_PITCH;
+            let selected = row == self.cheat_sel;
+            if selected {
+                o.cursor(sx, y + 2, RED);
+            }
+            if row == 0 {
+                let ink = if selected { RED } else { INK };
+                o.text(sx + 8, y, "+", ink);
+                o.text(sx + 17, y, "ADD CODE", ink);
+                continue;
+            }
+            let c = &self.cheats[row - 1];
+            let ink = if selected { RED } else if c.bad { DIM } else { INK };
+            // a 5x5 box: filled when on, a question mark for a code that does not parse
+            if c.bad {
+                o.text(sx + 8, y, "?", ink);
+            } else if c.on {
+                o.fill(sx + 8, y, 5, 5, ink);
+            } else {
+                o.rect(sx + 8, y, 5, 5, ink);
+            }
+            let label: String = if c.label.chars().count() > LABEL_CHARS {
+                c.label.chars().take(LABEL_CHARS - 1).chain(['…']).collect()
+            } else {
+                c.label.clone()
+            };
+            o.text(sx + 17, y, &label, ink);
+        }
+    }
+
+    fn draw_entry(&self, o: &mut Overlay) {
+        let (sx, sy) = o.window(SUB.0, SUB.1, SUB.2, SUB.3);
+        let e = &self.entry;
+        let w = SUB.2 - 14;
+        let field = |o: &mut Overlay, y: i32, text: &str, live: bool| {
+            o.rect(sx, y, w, 13, if live { RED } else { INK });
+            let shown = if live { format!("{text}_") } else { text.to_string() };
+            o.text(sx + 4, y + 4, &shown, if live { RED } else { INK });
+        };
+        o.text(sx, sy, "ADD CODE", INK);
+        field(o, sy + 10, &e.code, !e.naming);
+        if e.naming {
+            o.text(sx, sy + 32, "NAME (OPTIONAL)", INK);
+            field(o, sy + 42, &e.name, true);
+        } else {
+            // 18 characters fit the window
+            for (i, line) in ["GAME GENIE CODE:", "6 OR 8 LETTERS.", "OR HEX AAAA:VV", "OR AAAA?CC:VV"].iter().enumerate() {
+                o.text(sx, sy + 32 + i as i32 * 9, line, DIM);
+            }
+        }
+    }
+}
+
+/// A parse error, short enough for the bar.
+fn entry_error(e: &nes_core::CheatError) -> String {
+    match e {
+        nes_core::CheatError::Format => "6 OR 8 LETTERS, OR AAAA:VV".into(),
+        nes_core::CheatError::Letter(c) => format!("NO {} IN GAME GENIE CODES", c.to_ascii_uppercase()),
+        nes_core::CheatError::Address(a) => format!("{a:04X} IS BELOW 8000"),
     }
 }
 
@@ -283,16 +559,16 @@ mod tests {
         let s = slots();
         let mut m = PauseMenu::new(1);
         assert_eq!(m.handle(&input(&[Action::Up]), &s, now), Outcome::None);
-        assert_eq!(m.sel, 6, "wraps to QUIT");
+        assert_eq!(m.sel, 7, "wraps to QUIT");
         assert_eq!(m.handle(&input(&[Action::Confirm]), &s, now), Outcome::Quit);
         m.sel = 0;
         assert_eq!(m.handle(&input(&[Action::Confirm]), &s, now), Outcome::Resume);
         assert_eq!(m.handle(&input(&[Action::Back]), &s, now), Outcome::Resume);
-        m.sel = 3;
-        assert_eq!(m.handle(&input(&[Action::Confirm]), &s, now), Outcome::Reset);
         m.sel = 4;
-        assert_eq!(m.handle(&input(&[Action::Confirm]), &s, now), Outcome::Settings);
+        assert_eq!(m.handle(&input(&[Action::Confirm]), &s, now), Outcome::Reset);
         m.sel = 5;
+        assert_eq!(m.handle(&input(&[Action::Confirm]), &s, now), Outcome::Settings);
+        m.sel = 6;
         assert_eq!(m.handle(&input(&[Action::Start]), &s, now), Outcome::Bench, "START selects too");
     }
 
@@ -336,6 +612,84 @@ mod tests {
         assert_eq!(m.handle(&input(&[Action::Confirm]), &s, now), Outcome::None);
     }
 
+    fn row(label: &str, on: bool) -> CheatRow {
+        CheatRow { label: label.into(), code: "SXIOPO".into(), on, bad: false }
+    }
+
+    fn typed(text: &str) -> UiInput {
+        UiInput { chars: text.chars().collect(), ..Default::default() }
+    }
+
+    fn key(k: Key) -> UiInput {
+        UiInput { pressed: vec![k], repeated: vec![k], ..Default::default() }
+    }
+
+    #[test]
+    fn cheat_list_toggles_deletes_twice_and_scrolls() {
+        let now = Instant::now();
+        let s = slots();
+        let mut m = PauseMenu::new(1);
+        m.cheats = (0..12).map(|i| row(&format!("C{i}"), true)).collect();
+        m.sel = 3;
+        m.handle(&input(&[Action::Confirm]), &s, now);
+        assert_eq!(m.mode, Mode::Cheats);
+        assert_eq!(m.cheat_sel, 0, "ADD CODE first");
+        m.handle(&input(&[Action::Down]), &s, now);
+        assert_eq!(m.handle(&input(&[Action::Confirm]), &s, now), Outcome::ToggleCheat(0));
+        assert_eq!(m.handle(&input(&[Action::PrevPage]), &s, now), Outcome::None, "SELECT arms");
+        assert_eq!(m.delete_armed, Some(1));
+        assert_eq!(m.handle(&input(&[Action::PrevPage]), &s, now), Outcome::DeleteCheat(0), "SELECT again deletes");
+        m.handle(&input(&[Action::PrevPage]), &s, now);
+        m.handle(&input(&[Action::Down]), &s, now);
+        assert_eq!(m.delete_armed, None, "moving disarms");
+        assert_eq!(m.handle(&key(Key::Delete), &s, now), Outcome::None);
+        assert_eq!(m.handle(&key(Key::Delete), &s, now), Outcome::DeleteCheat(1), "Delete twice too");
+        m.handle(&input(&[Action::Up]), &s, now);
+        m.handle(&input(&[Action::Up]), &s, now);
+        m.handle(&input(&[Action::Up]), &s, now);
+        assert_eq!((m.cheat_sel, m.cheat_top), (12, 3), "wraps to the last row and scrolls to it");
+        assert_eq!(m.handle(&input(&[Action::Back]), &s, now), Outcome::None);
+        assert_eq!(m.mode, Mode::Main);
+    }
+
+    #[test]
+    fn add_code_types_letters_not_buttons() {
+        let now = Instant::now();
+        let s = slots();
+        let mut m = PauseMenu::new(1);
+        m.mode = Mode::Cheats;
+        m.handle(&input(&[Action::Confirm]), &s, now);
+        assert!(m.typing());
+        // Z and X are A and B on the keyboard: typed, they are letters
+        let zx = UiInput { chars: vec!['z', 'x'], actions: vec![Action::Confirm, Action::Back], ..Default::default() };
+        assert_eq!(m.handle(&zx, &s, now), Outcome::None);
+        assert_eq!((m.mode, m.entry.code.as_str()), (Mode::Entry, "ZX"));
+        m.handle(&key(Key::Backspace), &s, now);
+        m.handle(&key(Key::Backspace), &s, now);
+        m.handle(&typed("sxio-pb"), &s, now);
+        assert_eq!(m.entry.code, "SXIOPB", "dashes dropped");
+        m.handle(&key(Key::Enter), &s, now);
+        assert_eq!(m.entry.error.as_deref(), Some("NO B IN GAME GENIE CODES"));
+        assert!(!m.entry.naming);
+        m.handle(&key(Key::Backspace), &s, now);
+        m.handle(&typed("o"), &s, now);
+        assert!(m.entry.error.is_none(), "typing clears the error");
+        m.handle(&key(Key::Enter), &s, now);
+        assert!(m.entry.naming);
+        m.handle(&typed("Lives forever and ever"), &s, now);
+        assert_eq!(m.entry.name, "LIVES FOREVER A", "capped at a row's width");
+        m.handle(&key(Key::Escape), &s, now);
+        assert!(!m.entry.naming, "Esc steps back to the code");
+        m.handle(&input(&[Action::Confirm]), &s, now);
+        assert_eq!(m.handle(&input(&[Action::Confirm]), &s, now), Outcome::AddCheat("SXIOPO".into(), "LIVES FOREVER A".into()), "a pad's A goes on");
+        m.cheats.push(row("LIVES FOREVER A", true));
+        m.cheat_added();
+        assert_eq!((m.mode, m.cheat_sel), (Mode::Cheats, 1), "the new code selected");
+        m.handle(&input(&[Action::Confirm]), &s, now);
+        m.handle(&key(Key::Escape), &s, now);
+        assert_eq!(m.mode, Mode::Cheats, "Esc leaves ADD CODE");
+    }
+
     #[test]
     fn message_expires_after_a_second_and_a_half() {
         let t0 = Instant::now();
@@ -352,10 +706,13 @@ mod tests {
     fn draws_every_mode_inside_the_safe_area() {
         let now = Instant::now();
         let s = slots();
-        for mode in [Mode::Main, Mode::Save, Mode::Load] {
+        let cheats: Vec<CheatRow> = (0..14).map(|i| row(&format!("A RATHER LONG CHEAT NAME {i}"), i % 3 != 0)).collect();
+        for mode in [Mode::Main, Mode::Save, Mode::Load, Mode::Cheats, Mode::Entry] {
             for page in 0..2 {
                 let mut fb = vec![0x30u16; SCREEN_W * SCREEN_H];
-                let m = PauseMenu { sel: 1, mode, page, slot_sel: 0, message: None };
+                let entry = Entry { code: "AAAA?CC:VV".into(), name: "WWWWWWWWWWWWWWW".into(), naming: page == 1, error: None };
+                let mut m = PauseMenu { sel: 1, mode, page, slot_sel: 0, cheats: cheats.clone(), cheat_sel: 13 * page, entry, ..PauseMenu::new(1) };
+                m.scroll_cheats();
                 let mut o = Overlay::new(&mut fb);
                 o.dim();
                 m.draw(&mut o, &s, now);
@@ -367,6 +724,9 @@ mod tests {
                 }
             }
         }
+        // the cheat page's text stays inside its window
+        let inner = (SUB.2 - 14) / font5x5::ADVANCE;
+        assert!(LABEL_CHARS as i32 + 3 <= inner && CODE_CHARS as i32 + 1 <= inner);
         // every window fits the frame
         for (x, y, w, h) in [MAIN, SUB, BAR] {
             assert!(x >= 8 && y >= 16 && x + w <= SCREEN_W as i32 - 8 && y + h <= (SCREEN_H - OVERSCAN) as i32 - 8);

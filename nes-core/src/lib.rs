@@ -4,6 +4,7 @@
 pub mod apu;
 pub mod bus;
 pub mod cart;
+pub mod cheats;
 pub mod cpu;
 pub mod input;
 pub mod mappers;
@@ -13,6 +14,7 @@ pub mod state;
 pub mod timing;
 
 pub use cart::{Cartridge, Header, Mirroring, Region};
+pub use cheats::{Cheat, CheatError};
 pub use input::{Buttons, Zapper};
 pub use nes::{Nes, Options, StopReason};
 pub use ppu::{SCREEN_H, SCREEN_W};
