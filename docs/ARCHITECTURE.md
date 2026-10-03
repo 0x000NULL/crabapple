@@ -44,7 +44,7 @@ Bus-level details from the test ROMs:
 - **OUT pins:** they latch the $4016 register at the start of even cycles.
 - **APU /IRQ:** it reaches the CPU one cycle after the flags change.
 - **$4015 read:** it acknowledges the frame IRQ at the next put-to-get boundary.
-- **$4015 DMC enable:** it lands 2-3 cycles after the write.
+- **$4015 DMC enable:** it lands 3 cycles after a put-cycle write and 4 after a get-cycle write, so the load DMA halts on the get of the 2nd APU cycle (wiki "DMA").
 
 ## Frame buffer
 

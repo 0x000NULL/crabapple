@@ -153,8 +153,8 @@ the table, and `scripts/accuracycoin_one.py "<name>"` runs one test through the 
 - **Back-to-back pad reads return the first read's bit**; the OUT pins latch $4016 on even
   cycles only (AccuracyCoin Controller Clocking 5, Controller Strobing 3-4).
 - **$4015 acknowledges the frame IRQ at the next put->get boundary**; with IRQs inhibited the
-  $4015 flag still rises for two cycles but /IRQ stays high; a $4015 DMC enable lands 2-3
-  cycles after the write (AccuracyCoin APU Frame Counter IRQ 6-L, DMC L-M).
+  $4015 flag still rises for two cycles but /IRQ stays high (AccuracyCoin APU Frame Counter
+  IRQ 6-L). The DMC enable's 3/4-cycle landing is above (DMC L-M).
 - **A page-crossing branch takes an interrupt seen by either of its polls** (Interrupt Flag
   Latency E).
 - **Sprite units are counters plus shifters with counting/drawing modes**; the pre-render line
