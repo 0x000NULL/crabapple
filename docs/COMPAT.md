@@ -112,7 +112,6 @@ the table, and `scripts/accuracycoin_one.py "<name>"` runs one test through the 
 | OAM Corruption | 2 | not modelled: disabling rendering mid-scanline corrupts OAM |
 | $2004 Stress Test | 2 | OAM buffer modelled per dot for clear/eval/fetch, but not the overflow-state reads of OAM2 or the exact read/write sub-dot phases |
 | $2007 Stress Test | 2 | not modelled: what a $2007 read during rendering loads into the read buffer (the address bus is shared with the fetch in flight) |
-| RMW $2007 Extra Write | 0 | not run in the run-all pass (result byte stays 0); to investigate standalone |
 | BG Serial In | 2 | not modelled: the BG shift registers' serial input while their reload is suppressed |
 | ALE + Read | 2 | not modelled: $2007 read ALE timing corrupting an in-flight pattern fetch |
 | Hybrid Addresses | 2 | not modelled: $2006 write mixing into an in-flight nametable fetch address |

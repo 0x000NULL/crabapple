@@ -15,7 +15,7 @@ pos = None
 for page, suite in enumerate(order):
     body = asm[asm.index(suite + ":"):]
     body = body[: body.index("\n\t.byte $FF")]
-    names = re.findall(r'table\s+"([^"]+)"', body)
+    names = re.findall(r'^\s*table\s+"([^"]+)"', body, re.M)
     for row, n in enumerate(names):
         if n.strip().lower() == want:
             pos = (page, row + 1)

@@ -20,11 +20,6 @@ code = 2
 cause = "not modelled: what a $2007 read during rendering loads into the read buffer (the address bus is shared with the fetch in flight)"
 
 [[fail]]
-name = "RMW $2007 Extra Write"
-code = 0
-cause = "not run in the run-all pass (result byte stays 0); to investigate standalone"
-
-[[fail]]
 name = "BG Serial In"
 code = 2
 cause = "not modelled: the BG shift registers' serial input while their reload is suppressed"

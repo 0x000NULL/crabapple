@@ -24,7 +24,8 @@ for line in out.splitlines():
 asm = open(asm_path, encoding="latin-1").read()
 addr = {m[1]: int(m[2], 16) for m in re.finditer(r"^(result_\w+)\s*=\s*\$([0-9A-Fa-f]+)", asm, re.M)}
 passed, failed = 0, []
-for m in re.finditer(r'table\s+"([^"]+)",\s*\$FF,\s*(result_\w+)', asm):
+# ^\s*table: skip the entries AccuracyCoin comments out (";table ...", e.g. RMW $2007 Extra Write)
+for m in re.finditer(r'^\s*table\s+"([^"]+)",\s*\$FF,\s*(result_\w+)', asm, re.M):
     name, res = m[1], m[2]
     v = mem.get(addr.get(res, -1))
     if v is None or res == "result_Unimplemented":
