@@ -125,7 +125,10 @@ on discrete boards (2). An iNES 1.0 header gets the most compatible guess.
 
 Game Genie codes (`cheats.rs`, decoded as the wiki's "Game Genie" page lays out the letters)
 sit where the hardware does, between the console and the cartridge: `Bus::read_raw` passes
-every $8000-$FFFF byte the mapper returns through `Cheat::apply`. CPU reads, dummy reads and DMC
+every $6000-$FFFF byte the mapper returns, and every RAM byte, through `Cheat::apply`. A raw
+RAM or work-RAM code therefore holds its byte: every read sees the value, while writes still
+land in memory underneath, as FCEU's cheat engine does. `Cheat::parse_list` splits
+`+`-chained codes. CPU reads, dummy reads and DMC
 sample fetches are all patched. An 8-letter code patches only while the cartridge drives its
 compare byte, so a bank switch that moves other code under the address leaves it alone. `peek`
 shows the cartridge's own byte. `Nes::set_cheats` replaces the list. Codes are not part of a
@@ -196,6 +199,10 @@ Resume: `App::finish_session` (QUIT, or the window closing) writes the place to 
 check. `SlotSet` only scans 1-8, so it never shows as a slot. `start_game(rom, offer_resume)`
 offers it on a plain start from the library: `Session::offer_resume` resumes straight away or
 sets `resume_prompt`, the saved picture that `frame_to_present` draws `overlay/resume.rs` over.
+`cheatdb.rs` compiles in `assets/cheats-nes.txt.gz` (built by `scripts/build-cheatdb.py` from
+libretro-database, CC BY-SA 4.0), unpacks it on the first lookup and finds a game by the CRC32
+of its PRG+CHR (No-Intro's headerless CRC), else by its file name. The pause menu's CHEAT LIST
+browses it; switching a cheat on copies it into the game's own list.
 `cheats.rs` (frontend) keeps `<rom>.cheats.toml`; the pause menu's CHEATS page edits it, and
 its ADD CODE fields take keys as text, ignoring the menu's A/B and the hotkeys.
 `recent.rs` keeps `<cache>/crabapple/recent.toml` for the library's Recent tab. Favourites and

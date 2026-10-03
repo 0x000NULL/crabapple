@@ -3,14 +3,18 @@
 //! dummy reads and DMC sample fetches alike. An 8-letter code patches only while the cartridge
 //! returns its compare byte (bank switching moves other code under the same address).
 //!
-//! Also accepted, for codes from other lists: `AAAA:VV` and `AAAA?CC:VV` (hex).
+//! Also accepted, for codes from other lists (libretro's database among them): `AAAA:VV` and
+//! `AAAA?CC:VV` (hex) in the cartridge's space ($6000-$FFFF) or the console's RAM
+//! ($0000-$1FFF, mirrors included). A RAM or WRAM code holds the byte: every read of the address
+//! sees the value, while writes still land underneath (FCEU's cheat engine works the same way).
+//! Several codes chained with `+` make one cheat ([`Cheat::parse_list`]).
 
 /// The 16 letters, in value order.
 const LETTERS: &[u8; 16] = b"APZLGITYEOXUKSVN";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Cheat {
-    /// $8000-$FFFF.
+    /// $8000-$FFFF (Game Genie), or a raw code's $0000-$1FFF / $6000-$FFFF.
     pub addr: u16,
     pub value: u8,
     /// Patch only while the cartridge's own byte is this one.
@@ -23,7 +27,7 @@ pub enum CheatError {
     Format,
     /// A letter outside APZLGITYEOXUKSVN.
     Letter(char),
-    /// A raw code below $8000 (a Game Genie only sees the cartridge's ROM space).
+    /// A raw code on the registers ($2000-$5FFF), which a cheat cannot hold.
     Address(u16),
 }
 
@@ -32,7 +36,7 @@ impl std::fmt::Display for CheatError {
         match self {
             CheatError::Format => write!(f, "not a Game Genie code (6 or 8 letters) or AAAA:VV"),
             CheatError::Letter(c) => write!(f, "'{c}' is not a Game Genie letter"),
-            CheatError::Address(a) => write!(f, "${a:04X} is below $8000"),
+            CheatError::Address(a) => write!(f, "${a:04X} is a register, not memory"),
         }
     }
 }
@@ -72,6 +76,15 @@ impl Cheat {
         }
     }
 
+    /// One cheat made of several codes: `SXIOPO+AAAA:VV+...`.
+    pub fn parse_list(text: &str) -> Result<Vec<Cheat>, CheatError> {
+        let parts: Vec<&str> = text.split('+').map(str::trim).filter(|p| !p.is_empty()).collect();
+        if parts.is_empty() {
+            return Err(CheatError::Format);
+        }
+        parts.into_iter().map(Cheat::parse).collect()
+    }
+
     fn parse_raw(s: &str) -> Result<Cheat, CheatError> {
         let (head, value) = s.split_once(':').ok_or(CheatError::Format)?;
         let (addr, compare) = match head.split_once('?') {
@@ -86,22 +99,29 @@ impl Cheat {
             Some(c) => Some(hex8(c).ok_or(CheatError::Format)?),
             None => None,
         };
-        if addr < 0x8000 {
+        if (0x2000..0x6000).contains(&addr) {
             return Err(CheatError::Address(addr));
         }
         Ok(Cheat { addr, value, compare })
     }
 
-    /// The byte the CPU sees at `addr` when the cartridge drives `rom`.
+    /// The byte the CPU sees at `addr` when memory holds `byte`.
     #[inline]
-    pub fn apply(cheats: &[Cheat], addr: u16, rom: u8) -> u8 {
+    pub fn apply(cheats: &[Cheat], addr: u16, byte: u8) -> u8 {
+        let key = ram_mirror(addr);
         for c in cheats {
-            if c.addr == addr && c.compare.is_none_or(|k| k == rom) {
+            if ram_mirror(c.addr) == key && c.compare.is_none_or(|k| k == byte) {
                 return c.value;
             }
         }
-        rom
+        byte
     }
+}
+
+/// The 2 KiB of RAM repeat through $1FFF.
+#[inline]
+fn ram_mirror(addr: u16) -> u16 {
+    if addr < 0x2000 { addr & 0x7FF } else { addr }
 }
 
 #[cfg(test)]
@@ -161,7 +181,13 @@ mod tests {
     fn raw_codes_and_errors() {
         assert_eq!(Cheat::parse("91D9:AD"), Ok(Cheat { addr: 0x91D9, value: 0xAD, compare: None }));
         assert_eq!(Cheat::parse("91d9?ce:ad"), Ok(Cheat { addr: 0x91D9, value: 0xAD, compare: Some(0xCE) }));
-        assert_eq!(Cheat::parse("075A:09"), Err(CheatError::Address(0x075A)));
+        assert_eq!(Cheat::parse("075A:09"), Ok(Cheat { addr: 0x075A, value: 9, compare: None }), "RAM");
+        assert_eq!(Cheat::parse("6D68:64").map(|c| c.addr), Ok(0x6D68), "work RAM");
+        assert_eq!(Cheat::parse("2002:00"), Err(CheatError::Address(0x2002)));
+        assert_eq!(Cheat::parse("4016:00"), Err(CheatError::Address(0x4016)));
+        assert_eq!(Cheat::parse_list("SXIOPO + 0754:00+0756:01").map(|l| l.len()), Ok(3));
+        assert_eq!(Cheat::parse_list("SXIOPO+NOPE"), Err(CheatError::Format));
+        assert_eq!(Cheat::parse_list(" + "), Err(CheatError::Format));
         assert_eq!(Cheat::parse("SXIOP"), Err(CheatError::Format));
         assert_eq!(Cheat::parse("SXIOPB"), Err(CheatError::Letter('B')));
         assert_eq!(Cheat::parse("91D9:ADD"), Err(CheatError::Format));
@@ -174,5 +200,9 @@ mod tests {
         assert_eq!(Cheat::apply(&cs, 0x9000, 0x20), 0x20, "another bank under the address");
         assert_eq!(Cheat::apply(&cs, 0xA000, 0x77), 1);
         assert_eq!(Cheat::apply(&cs, 0xA001, 0x77), 0x77);
+        let ram = [Cheat { addr: 0x075A, value: 9, compare: None }];
+        assert_eq!(Cheat::apply(&ram, 0x075A, 2), 9);
+        assert_eq!(Cheat::apply(&ram, 0x0F5A, 2), 9, "a mirror of the same byte");
+        assert_eq!(Cheat::apply(&ram, 0x875A, 2), 2, "not the cartridge's $875A");
     }
 }

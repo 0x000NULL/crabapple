@@ -111,6 +111,8 @@ pub struct Session {
     /// The game's Game Genie codes, and whether they changed since the pause menu opened.
     pub cheats: CheatList,
     cheats_changed: bool,
+    /// The bundled database's cheats for this game (the pause menu's CHEAT LIST).
+    pub db_cheats: Vec<crate::cheatdb::DbCheat>,
     /// RESUME / START OVER is showing over this picture (the place the last session quit).
     pub resume_prompt: Option<Vec<u16>>,
 }
@@ -133,6 +135,7 @@ impl Session {
         let slots = crate::glue::scan_slots(rom);
         let cheats = CheatList::load(rom);
         nes.set_cheats(&cheats.active());
+        let db_cheats = crate::cheatdb::lookup(nes.crc32, rom);
         let audio = if audio_mode == AudioMode::Off {
             None
         } else {
@@ -187,6 +190,7 @@ impl Session {
             run_ahead: 0,
             cheats,
             cheats_changed: false,
+            db_cheats,
             resume_prompt: None,
         })
     }
@@ -367,6 +371,30 @@ impl Session {
             .collect()
     }
 
+    /// The database's cheats as the CHEAT LIST shows them: on when the game's codes have it on.
+    pub fn browse_rows(&self) -> Vec<CheatRow> {
+        self.db_cheats
+            .iter()
+            .map(|d| {
+                let on = self.cheats.entries.iter().any(|e| e.on && same_code(&e.code, &d.code));
+                CheatRow { label: d.name.clone(), code: d.code.clone(), on, bad: false }
+            })
+            .collect()
+    }
+
+    /// CHEAT LIST's A: switch database cheat `i` on or off, adding it to the game's codes the
+    /// first time.
+    pub fn browse_toggle(&mut self, i: usize) {
+        let Some(d) = self.db_cheats.get(i) else { return };
+        match self.cheats.entries.iter().position(|e| same_code(&e.code, &d.code)) {
+            Some(k) => self.cheats.toggle(k),
+            None => {
+                let (code, name) = (d.code.clone(), d.name.clone());
+                self.cheats.add(&code, &name);
+            }
+        }
+    }
+
     /// Plug in the codes switched on and write the file.
     pub fn cheats_edited(&mut self) -> Result<()> {
         self.nes.set_cheats(&self.cheats.active());
@@ -527,6 +555,12 @@ impl Session {
     }
 }
 
+/// Two cheat codes are the same one, whatever their case, spacing or dashes.
+fn same_code(a: &str, b: &str) -> bool {
+    let norm = |s: &str| s.chars().filter(|c| !c.is_whitespace() && *c != '-').collect::<String>().to_ascii_uppercase();
+    norm(a) == norm(b)
+}
+
 /// After a cheat-list change: plug the codes in, write the file, refresh the menu's rows.
 fn cheats_edited(s: &mut Session, menu: &mut PauseMenu, now: Instant) {
     if let Err(e) = s.cheats_edited() {
@@ -534,6 +568,7 @@ fn cheats_edited(s: &mut Session, menu: &mut PauseMenu, now: Instant) {
         menu.show_message("CHEATS NOT SAVED", now);
     }
     menu.cheats = s.cheat_rows();
+    menu.browse = s.browse_rows();
 }
 
 /// Run-time options: the command line plus what the settings file resolved to.
@@ -1205,6 +1240,10 @@ impl App {
                     s.cheats.remove(i);
                     cheats_edited(s, &mut menu, now);
                 }
+                Outcome::BrowseCheat(i) => {
+                    s.browse_toggle(i);
+                    cheats_edited(s, &mut menu, now);
+                }
                 Outcome::AddCheat(code, name) => {
                     s.cheats.add(&code, &name);
                     cheats_edited(s, &mut menu, now);
@@ -1239,6 +1278,7 @@ impl App {
                     s.set_paused(true);
                     let mut menu = PauseMenu::new(slot);
                     menu.cheats = s.cheat_rows();
+                    menu.browse = s.browse_rows();
                     s.menu = Some(menu);
                 }
                 Hotkey::FrameStep => self.step = s.paused,
@@ -1558,6 +1598,35 @@ mod tests {
         assert_eq!(s.cheats_summary().as_deref(), Some("2 CHEATS ON"));
         assert_eq!(s.cheats_summary(), None, "once per change");
         assert_eq!(crate::cheats::CheatList::load(&rom).active().len(), 2, "written to the file");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_cheat_list_adds_then_switches_database_cheats() {
+        let dir = std::env::temp_dir().join(format!("crabapple-cheat-db-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        // found by file name: the test ROM's CRC is in no database
+        let rom = dir.join("Super Mario Bros. (World).nes");
+        std::fs::write(&rom, crate::glue::tests::test_rom(false)).unwrap();
+        let mut s = Session::new(&rom, AudioMode::Off, None, 10).unwrap();
+        assert!(s.db_cheats.len() > 100);
+        let i = s.db_cheats.iter().position(|d| d.code == "SXIOPO").unwrap();
+        assert!(!s.browse_rows()[i].on);
+        s.browse_toggle(i);
+        s.cheats_edited().unwrap();
+        assert!(s.browse_rows()[i].on, "added, switched on");
+        assert_eq!(s.cheats.entries.len(), 1);
+        assert_eq!(s.cheats.entries[0].name, s.db_cheats[i].name, "named from the list");
+        s.browse_toggle(i);
+        s.cheats_edited().unwrap();
+        assert!(!s.browse_rows()[i].on && s.cheats.entries.len() == 1, "switched off, kept");
+        s.cheats.entries[0].code = "sxio-po".into();
+        assert!(!s.browse_rows()[i].on);
+        s.browse_toggle(i);
+        assert_eq!(s.cheats.entries.len(), 1, "the same code however it is written");
+        let other = Session::new(&dir.join("Homebrew (World).nes"), AudioMode::Off, None, 10);
+        assert!(other.is_err() || other.unwrap().db_cheats.is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

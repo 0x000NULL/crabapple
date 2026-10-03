@@ -20,6 +20,11 @@
   place in `<rom>.s9.state`, outside the eight slots. The next start from the library offers
   RESUME / START OVER over that picture, or resumes straight away. Closing the window mid-game
   now also counts the play time.
+- A built-in cheat list: about 38,000 cheats for 1,800 games from libretro-database (CC BY-SA
+  4.0, `CHEATS-LICENSE.txt`), compiled in (470 KB) and found by the game's PRG+CHR CRC32 or its
+  No-Intro name. The pause menu's CHEATS page has a CHEAT LIST to browse it; A switches a cheat
+  on or off. Raw codes now also hold RAM ($0000-$1FFF, mirrors included) and work RAM
+  ($6000-$7FFF), and `+` chains codes into one cheat.
 - Library tabs: All, Recent (newest first) and Favourites (starred). F4 / Shift+F4 or a pad's
   shoulder buttons turn them, F5 or a pad's Y stars a game, and the tab is remembered.
 

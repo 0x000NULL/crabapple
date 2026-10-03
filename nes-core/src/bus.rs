@@ -45,7 +45,8 @@ pub struct Bus {
     pad_read_cycle: [u64; 2],
     /// Debug: log writes to $6000-$7FFF? (unused by default)
     pub region: Region,
-    /// Game Genie codes on the cartridge bus (not part of savestates).
+    /// Cheats: Game Genie codes on the cartridge bus, held RAM and WRAM bytes (not part of
+    /// savestates).
     pub cheats: Vec<Cheat>,
 }
 
@@ -212,6 +213,7 @@ impl Bus {
 
     fn read_raw(&mut self, addr: u16) -> u8 {
         let v = match addr {
+            0x0000..=0x1FFF if !self.cheats.is_empty() => Cheat::apply(&self.cheats, addr, self.ram[addr as usize & 0x7FF]),
             0x0000..=0x1FFF => self.ram[addr as usize & 0x7FF],
             0x2000..=0x3FFF => self.ppu.read_reg(addr, self.mapper.as_mut()),
             0x4015 => {
@@ -233,9 +235,9 @@ impl Bus {
                 bit | (self.open_bus & 0xE0)
             }
             0x4000..=0x401F => self.open_bus,
-            0x8000.. if !self.cheats.is_empty() => {
-                let rom = self.mapper.cpu_read(addr).unwrap_or(self.open_bus);
-                Cheat::apply(&self.cheats, addr, rom)
+            0x6000.. if !self.cheats.is_empty() => {
+                let cart = self.mapper.cpu_read(addr).unwrap_or(self.open_bus);
+                Cheat::apply(&self.cheats, addr, cart)
             }
             _ => self.mapper.cpu_read(addr).unwrap_or(self.open_bus),
         };

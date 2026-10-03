@@ -46,6 +46,12 @@ fn codes_patch_cartridge_reads() {
     nes.set_cheats(&[]);
     nes.run_frame();
     assert_eq!(ram(&nes), (0x11, 0x22), "unplugged");
+    // a held RAM byte: the program's own store lands, but reads see the cheat
+    nes.set_cheats(&Cheat::parse_list("0000:99+0801:42").unwrap());
+    nes.run_frame();
+    use nes_core::cpu::CpuBus;
+    assert_eq!((nes.bus.read(0x0000), nes.bus.read(0x0001), nes.bus.read(0x1001)), (0x99, 0x42, 0x42), "$0801 and $1001 mirror $0001");
+    assert_eq!(ram(&nes), (0x11, 0x22), "memory underneath is the program's (peek shows it)");
 }
 
 #[test]

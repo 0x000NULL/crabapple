@@ -1076,6 +1076,7 @@ dependencies = [
  "basket-ui",
  "clap",
  "dirs",
+ "flate2",
  "gilrs",
  "minifb",
  "nes-core",

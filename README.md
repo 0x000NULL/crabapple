@@ -106,8 +106,16 @@ and F5 (or a pad's Y) stars the selected game.
   time the game starts from the library, it asks RESUME / START OVER over the picture where you
   stopped, or resumes straight away. `--slot N` and the library's Resume skip it.
 - **Cheats** (pause menu › CHEATS): Game Genie codes, 6 or 8 letters, or raw `AAAA:VV` and
-  `AAAA?CC:VV`. A switches a code on or off, SELECT twice deletes it, and ADD CODE takes a code
-  and a name from the keyboard. Codes are kept per game and can be edited by hand:
+  `AAAA?CC:VV`. A raw code on RAM ($0000-$1FFF) or work RAM ($6000-$7FFF) holds that byte, and
+  `+` chains several codes into one cheat. A switches a code on or off, SELECT twice deletes
+  it, and ADD CODE takes a code and a name from the keyboard.
+- **CHEAT LIST**: a built-in list of about 38,000 cheats for 1,800 games, from libretro-database
+  (CC BY-SA 4.0, see `CHEATS-LICENSE.txt`). A game is found by its PRG+CHR CRC32, so renamed
+  ROMs still match, else by its No-Intro file name. A switches a listed cheat on or off and
+  copies it into the game's own codes. 1,030 of the 1,376 games in a full No-Intro set have
+  cheats. `python scripts/build-cheatdb.py` refreshes the list.
+
+  The game's codes are kept beside the ROM and can be edited by hand:
 
   ```toml
   [[code]]
@@ -137,4 +145,5 @@ scales. See `docs/branding/`.
 
 ## Licence
 
-MIT. See `LICENSE`.
+MIT. See `LICENSE`. The built-in cheat list is libretro-database's, under CC BY-SA 4.0: see
+`CHEATS-LICENSE.txt`.

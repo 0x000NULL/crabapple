@@ -29,8 +29,9 @@ fn yes() -> bool {
 }
 
 impl CheatEntry {
-    pub fn parsed(&self) -> Option<Cheat> {
-        Cheat::parse(&self.code).ok()
+    /// The codes (several when chained with `+`); `None` when any part does not parse.
+    pub fn parsed(&self) -> Option<Vec<Cheat>> {
+        Cheat::parse_list(&self.code).ok()
     }
 
     /// What the menu shows: the name, or the code when there is none.
@@ -77,7 +78,7 @@ impl CheatList {
 
     /// The codes to plug in: switched on and valid.
     pub fn active(&self) -> Vec<Cheat> {
-        self.entries.iter().filter(|e| e.on).filter_map(|e| e.parsed()).collect()
+        self.entries.iter().filter(|e| e.on).filter_map(|e| e.parsed()).flatten().collect()
     }
 
     pub fn save(&self) -> Result<()> {

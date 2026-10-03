@@ -24,6 +24,7 @@ dirs = "6"
 toml = "0.8"
 serde = { version = "1", features = ["derive"] }
 png = "0.17"
+flate2 = "1"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging"] }

@@ -30,8 +30,10 @@ const PINS: &[(&str, u64)] = &[
     ("library-favourites-none", 0x893BF23CE521B20E),
     ("library-recent", 0x51501AADFB3AF468),
     ("library-unreadable", 0x46A83938C759280B),
+    ("overlay-browse", 0xD65538E7E467DC49),
     ("overlay-cheats", 0xCAA78295D9B24C51),
     ("overlay-cheats-add", 0x21A0EC1793C29010),
+    ("overlay-cheats-list", 0xC9E8EDAF71F779C9),
     ("overlay-entry", 0x56151C878F7F5443),
     ("overlay-entry-error", 0xD24C335841383D88),
     ("overlay-entry-name", 0xAA71914901BB6141),
@@ -170,6 +172,23 @@ fn pinned_overlay() {
         let mut o = Overlay::new(&mut fb);
         o.dim();
         let menu = PauseMenu { sel: 3, mode, cheats: cheats.clone(), cheat_sel, entry, ..PauseMenu::new(1) };
+        menu.draw(&mut o, &slots, now);
+        check_frame(name, &fb);
+    }
+    // the database's list: the CHEAT LIST row, then the list itself a page in
+    let browse: Vec<CheatRow> = ["Slower Running", "Faster Jumps", "Don't Lose Power-Ups When Hit", "Every Power-Up Acts As A Star", "Infinite Lives"]
+        .iter()
+        .cycle()
+        .take(14)
+        .enumerate()
+        .map(|(i, l)| CheatRow { label: l.to_string(), code: "SXIOPO".into(), on: i == 4 || i == 12, bad: false })
+        .collect();
+    for (name, mode, cheat_sel, browse_sel) in [("overlay-cheats-list", Mode::Cheats, 1usize, 0usize), ("overlay-browse", Mode::Browse, 1, 12)] {
+        let mut fb = base.clone();
+        let mut o = Overlay::new(&mut fb);
+        o.dim();
+        let mut menu = PauseMenu { sel: 3, mode, cheats: cheats.clone(), cheat_sel, browse: browse.clone(), browse_sel, ..PauseMenu::new(1) };
+        menu.browse_top = 4;
         menu.draw(&mut o, &slots, now);
         check_frame(name, &fb);
     }

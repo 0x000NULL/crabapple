@@ -20,6 +20,7 @@
 
 mod app;
 mod brand;
+mod cheatdb;
 mod cheats;
 mod config;
 mod debug_ui;

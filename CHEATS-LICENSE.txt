@@ -1,0 +1,23 @@
+Crabapple's built-in cheat list
+===============================
+
+The pause menu's CHEAT LIST comes from libretro-database, by the libretro team and its
+contributors:
+
+    https://github.com/libretro/libretro-database
+    files: cht/Nintendo - Nintendo Entertainment System/*.cht
+           metadat/no-intro/Nintendo - Nintendo Entertainment System.dat (game CRCs)
+    commit d5bae90b22018ce3c9c5a8eff4141a4768c8dd5f (2026-09-27)
+
+It is licensed under the Creative Commons Attribution-ShareAlike 4.0 International licence
+(CC BY-SA 4.0): https://creativecommons.org/licenses/by-sa/4.0/
+
+Changes made for Crabapple (scripts/build-cheatdb.py builds nes-frontend/assets/cheats-nes.txt.gz):
+- the .cht files are joined into one compressed text file, each game tagged with the CRC32 of
+  its headerless image from the No-Intro DAT;
+- a "<game> (Game Genie)" file is merged into "<game>", without duplicate codes;
+- cheats with an empty code, or a code on the console's registers, are left out;
+- descriptions keep printable ASCII only.
+
+The adapted cheat list (nes-frontend/assets/cheats-nes.txt.gz) is shared under the same licence,
+CC BY-SA 4.0. Crabapple's own code is under the MIT licence in LICENSE.
