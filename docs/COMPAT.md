@@ -6,7 +6,7 @@ reports only on screen: the frame was reviewed and its hash pinned.
 
 **Summary (2026-10-02):**
 - Every CPU, PPU, APU, reset and MMC3 test ROM passes. sprdma_and_dmc_dma only prints a clock table (no reference), so it isn't scored.
-- AccuracyCoin 129/144.
+- AccuracyCoin 130/144.
 - PAL APU 10/10.
 - The 19 milestone titles boot to gameplay.
 - Library sweep: 1,042 / 1,393 moving (`docs/library-compat.md`).
@@ -103,13 +103,12 @@ No commercial ROMs are present, so none of these boards has been checked against
 
 ## AccuracyCoin
 
-**129 / 144** (the five DRAW entries print power-on state and aren't counted). Guarded by
+**130 / 144** (the five DRAW entries print power-on state and aren't counted). Guarded by
 `nes-test/tests/accuracycoin.rs` against `tests/accuracycoin.toml`. `scripts/accuracycoin.py` prints
 the table, and `scripts/accuracycoin_one.py "<name>"` runs one test through the menu.
 
 | Test | Error | Cause |
 |---|---|---|
-| DMA + $2002 Read | 2 | load DMA latency: the DMA should halt LDA $2002's read cycle; adding the +2-cycle load latency that fixes this breaks blargg 7-dmc_basics and AccuracyCoin DMC test I, so load vs reload DMA scheduling needs re-deriving from the nesdev DMA page |
 | DMC DMA Bus Conflicts | 2 | not modelled: during DMA the 2A03's internal APU-register decode also responds when the halted CPU address is in page $40, so DMA reads conflict with $4000-$401F |
 | Explicit DMA Abort | 2 | DMA abort rules ($4015 disable during a pending DMC DMA) not modelled |
 | Implicit DMA Abort | 2 | DMA abort rules (sample end during a pending DMC DMA) not modelled |
@@ -139,6 +138,9 @@ the table, and `scripts/accuracycoin_one.py "<name>"` runs one test through the 
 - **A DMC request that arrives during OAM DMA takes a halt cycle, then a dummy cycle**, before
   its get. So it costs OAM 2 cycles, 1 at the second-to-last put, and 3 past the end at the last
   put (wiki "DMA"; AccuracyCoin DMC DMA + OAM DMA).
+- **A $4015 DMC enable lands 3 cycles after a write on a put cycle, 4 after one on a get**, so the
+  load DMA halts on the get cycle of the 2nd APU cycle after the write (wiki "DMA"; AccuracyCoin
+  DMA + $2002 Read).
 - **DMA get cycles are odd CPU cycles** in our numbering, and the DMC and noise timers are
   clocked on APU cycles, so DMC DMA requests always land on the same parity
   (cpu_interrupts_v2 4, sprdma sync).

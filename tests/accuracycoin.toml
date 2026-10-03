@@ -5,11 +5,6 @@
 draw = ["PPU Reset Flag", "CPU RAM", "CPU Registers", "PPU RAM", "Palette RAM"]
 
 [[fail]]
-name = "DMA + $2002 Read"
-code = 2
-cause = "load DMA latency: the DMA should halt LDA $2002's read cycle; adding the +2-cycle load latency that fixes this breaks blargg 7-dmc_basics and AccuracyCoin DMC test I, so load vs reload DMA scheduling needs re-deriving from the nesdev DMA page"
-
-[[fail]]
 name = "DMC DMA Bus Conflicts"
 code = 2
 cause = "not modelled: during DMA the 2A03's internal APU-register decode also responds when the halted CPU address is in page $40, so DMA reads conflict with $4000-$401F"

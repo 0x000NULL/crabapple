@@ -20,7 +20,7 @@ use channels::{Dmc, Noise, Pulse, Triangle};
 
 pub const SAMPLE_RATE: u32 = 48_000;
 
-/// Write-cycle parity on which a $4015 DMC enable takes 3 cycles (else 2).
+/// Write-cycle parity (a put cycle) on which a $4015 DMC enable takes 3 cycles (else 4).
 const DMC_ENABLE_PARITY: u64 = 0;
 
 #[derive(Clone)]
@@ -174,9 +174,10 @@ impl Apu {
                     self.dmc.set_enabled(false);
                     self.dmc_enable_at = 0;
                 } else {
-                    // Enabling takes effect 2 or 3 cycles later, by APU-cycle parity; disabling is
-                    // immediate (AccuracyCoin "APU Delta Modulation Channel" 5, L, M).
-                    self.dmc_enable_at = if self.cycle & 1 == DMC_ENABLE_PARITY { 3 } else { 2 };
+                    // Enabling takes effect 3 or 4 cycles later, by APU-cycle parity, so a load DMA
+                    // halts the CPU on the get cycle of the 2nd APU cycle after the write (wiki
+                    // "DMA"; AccuracyCoin "DMA + $2002 Read"). Disabling is immediate.
+                    self.dmc_enable_at = if self.cycle & 1 == DMC_ENABLE_PARITY { 3 } else { 4 };
                 }
             }
             0x4017 => {
