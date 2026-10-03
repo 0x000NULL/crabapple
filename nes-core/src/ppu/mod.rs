@@ -236,7 +236,12 @@ impl Ppu {
     pub fn read_reg(&mut self, reg: u16, mapper: &mut dyn Mapper) -> u8 {
         match reg & 7 {
             2 => {
-                let v = (self.vbl as u8) << 7 | (self.sprite0_hit as u8) << 6 | (self.overflow as u8) << 5;
+                // VBL is latched when M2 rises, the sprite flags only when it falls, ~1.9 dots
+                // later (AccuracyCoin "$2002 flag timing"): a read whose next dot clears them
+                // (pre-render dot 1) already sees them clear.
+                let flags_clearing = self.scanline == self.pre_line && self.dot == 1;
+                let sprite = if flags_clearing { 0 } else { (self.sprite0_hit as u8) << 6 | (self.overflow as u8) << 5 };
+                let v = (self.vbl as u8) << 7 | sprite;
                 // One dot before VBL sets: the flag reads clear and stays clear this frame.
                 if self.scanline == self.vbl_line && self.dot == 1 {
                     self.suppress_vbl = true;

@@ -33,6 +33,9 @@ struct Args {
     /// Stop the trace after this many lines
     #[arg(long, default_value_t = 2_000_000)]
     trace_max: usize,
+    /// Start tracing at this frame (earlier frames run untraced, with the input script)
+    #[arg(long, default_value_t = 0)]
+    trace_from: u32,
     /// nestest reference log (default: nestest.log beside the ROM)
     #[arg(long)]
     log: Option<PathBuf>,
@@ -80,22 +83,35 @@ fn run(a: Args) -> Result<bool> {
         println!("mapper={} submapper={} prg={}K chr={}K mirroring={:?} battery={} crc32={:08x} region={:?}", h.mapper, h.submapper, h.prg_rom / 1024, h.chr_rom / 1024, h.mirroring, h.battery, nes.crc32, nes.region);
     }
 
-    if let Some(path) = &a.trace {
-        let mut f = std::io::BufWriter::new(std::fs::File::create(path)?);
-        let end_frame = nes.bus.ppu.frame + a.frames as u64;
-        let mut n = 0;
-        while nes.bus.ppu.frame < end_frame && n < a.trace_max {
-            writeln!(f, "{}", nes.trace_line())?;
-            nes.step();
-            n += 1;
-        }
-        println!("trace: {n} lines -> {}", path.display());
-    }
-
     let script = match &a.input {
         Some(p) => InputScript::load(p)?,
         None => InputScript::default(),
     };
+
+    if let Some(path) = &a.trace {
+        let mut f = std::io::BufWriter::new(std::fs::File::create(path)?);
+        let start = nes.bus.ppu.frame;
+        let mut n = 0;
+        for frame in 0..a.frames {
+            if !script.is_empty() {
+                let b = script.buttons_at(frame)?;
+                nes.set_buttons(0, b[0]);
+                nes.set_buttons(1, b[1]);
+                if script.reset_at(frame) {
+                    nes.reset();
+                }
+            }
+            while nes.bus.ppu.frame < start + frame as u64 + 1 {
+                if frame >= a.trace_from && n < a.trace_max {
+                    writeln!(f, "{}", nes.trace_line())?;
+                    n += 1;
+                }
+                nes.step();
+            }
+        }
+        println!("trace: {n} lines -> {}", path.display());
+    }
+
     let frames = if a.trace.is_some() { 0 } else { a.frames };
     let mut pcm = Vec::new();
     let cap = if a.pcm.is_some() { Some(&mut pcm) } else { None };

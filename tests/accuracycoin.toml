@@ -45,11 +45,6 @@ code = 2
 cause = "not modelled: the 2A03's internal data bus (APU registers) is separate from the external bus; we have one open-bus latch"
 
 [[fail]]
-name = "$2002 flag timing"
-code = 1
-cause = "CPU/PPU alignment: after AccuracyCoin's Sync_ToLine0Dot1 our reads land 2 dots earlier than the test expects (measured: 260,337 vs 260,339), although blargg ppu_vbl_nmi 1-10 pass; see PROGRESS.md"
-
-[[fail]]
 name = "OAM Corruption"
 code = 2
 cause = "not modelled: disabling rendering mid-scanline corrupts OAM"
