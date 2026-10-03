@@ -80,6 +80,10 @@ pub struct InputStep {
     /// Port 1 or 2 (default 1).
     #[serde(default)]
     pub port: Option<u8>,
+    /// Zapper on port 2: where it points from this frame on (x, y on the 256x240 picture; off
+    /// the picture = at no light). `press`/`release` = "TRIGGER" pulls the trigger.
+    #[serde(default)]
+    pub aim: Option<[i32; 2]>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]

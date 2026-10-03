@@ -108,6 +108,9 @@ pub fn run_and_check_capture(
             let b = script.buttons_at(f)?;
             nes.set_buttons(0, b[0]);
             nes.set_buttons(1, b[1]);
+            if let Some(z) = script.zapper_at(f) {
+                nes.set_zapper(Some(z));
+            }
             if script.reset_at(f) {
                 nes.reset();
             }

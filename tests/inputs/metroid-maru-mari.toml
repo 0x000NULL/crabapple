@@ -1,0 +1,24 @@
+# Metroid: start, run left from the start, climb the block structure with full jumps, collect the
+# Maru Mari from its pedestal, wait out the fanfare, then morph (DOWN) and roll right.
+steps = [
+  { frame = 300, press = "START" },
+  { frame = 305, release = "START" },
+  { frame = 420, press = "START" },
+  { frame = 425, release = "START" },
+  { frame = 800, press = "LEFT" },
+  { frame = 1250, press = "A" },
+  { frame = 1295, release = "A" },
+  { frame = 1320, press = "A" },
+  { frame = 1365, release = "A" },
+  { frame = 1390, press = "A" },
+  { frame = 1435, release = "A" },
+  { frame = 1460, press = "A" },
+  { frame = 1505, release = "A" },
+  { frame = 1530, press = "A" },
+  { frame = 1560, release = "LEFT" },
+  { frame = 1575, release = "A" },
+  { frame = 2000, press = "DOWN" },
+  { frame = 2008, release = "DOWN" },
+  { frame = 2050, press = "RIGHT" },
+  { frame = 2200, release = "RIGHT" },
+]

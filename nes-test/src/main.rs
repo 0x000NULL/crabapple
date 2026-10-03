@@ -97,6 +97,9 @@ fn run(a: Args) -> Result<bool> {
                 let b = script.buttons_at(frame)?;
                 nes.set_buttons(0, b[0]);
                 nes.set_buttons(1, b[1]);
+                if let Some(z) = script.zapper_at(frame) {
+                    nes.set_zapper(Some(z));
+                }
                 if script.reset_at(frame) {
                     nes.reset();
                 }

@@ -198,3 +198,123 @@ frames = 2500
 input_file = "tests/inputs/mega-man-2-airman.toml"
 golden = "3a53c0a23aa62e9a"
 note = "Deeper play-through: Air Man's stage mid-stage with the energy meter and an Air Tikki"
+
+[[rom]]
+path = "Games/Legend of Zelda, The (USA) (Rev 1).zip"
+check = "none"
+frames = 3020
+input_file = "tests/inputs/zelda-sword.toml"
+golden = "0408f2fbc49ea7e1"
+note = "Play-through: Zelda: sword taken in the first cave, shown in the A box"
+
+[[rom]]
+path = "Games/Legend of Zelda, The (USA) (Rev 1).zip"
+check = "none"
+frames = 3800
+input_file = "tests/inputs/zelda-sword.toml"
+golden = "1d4080ea786abb4f"
+note = "Play-through: Zelda: walked east onto the next overworld screen (Octoroks, minimap moved)"
+
+[[rom]]
+path = "Games/Legend of Zelda, The (USA) (Rev 1).zip"
+check = "none"
+frames = 4010
+input_file = "tests/inputs/zelda-sword.toml"
+golden = "629e6cf491a6c4bc"
+note = "Play-through: Zelda: sword swing on the new screen"
+
+[[rom]]
+path = "Games/Metroid (USA).zip"
+check = "none"
+frames = 1400
+input_file = "tests/inputs/metroid-maru-mari.toml"
+golden = "531fb6ca6fd6808d"
+note = "Play-through: Metroid: over the block structure, the Maru Mari on its pedestal ahead"
+
+[[rom]]
+path = "Games/Metroid (USA).zip"
+check = "none"
+frames = 1700
+input_file = "tests/inputs/metroid-maru-mari.toml"
+golden = "fd7ccd37772a2045"
+note = "Play-through: Metroid: Maru Mari collected (pedestal empty, item pause)"
+
+[[rom]]
+path = "Games/Metroid (USA).zip"
+check = "none"
+frames = 2150
+input_file = "tests/inputs/metroid-maru-mari.toml"
+golden = "289cea53bbf6871d"
+note = "Play-through: Metroid: rolling right in morph ball"
+
+[[rom]]
+path = "Games/Contra (USA).zip"
+check = "none"
+frames = 1250
+input_file = "tests/inputs/contra-stage1.toml"
+golden = "b8eb3dc272716c84"
+note = "Play-through: Contra: stage 1, running and shooting, an enemy destroyed"
+
+[[rom]]
+path = "Games/Contra (USA).zip"
+check = "none"
+frames = 1500
+input_file = "tests/inputs/contra-stage1.toml"
+golden = "54af392a8fd4346d"
+note = "Play-through: Contra: jumping onto the first bridge"
+
+[[rom]]
+path = "Games/Contra (USA).zip"
+check = "none"
+frames = 1700
+input_file = "tests/inputs/contra-stage1.toml"
+golden = "7613c0af12399589"
+note = "Play-through: Contra: the bridge explodes behind Bill, swimming"
+
+[[rom]]
+path = "Games/Tetris (USA).zip"
+check = "none"
+frames = 1075
+input_file = "tests/inputs/tetris-line-clear.toml"
+golden = "fa1b63084e843392"
+note = "Play-through: Tetris: pieces rotated and placed, score 35"
+
+[[rom]]
+path = "Games/Tetris (USA).zip"
+check = "none"
+frames = 1440
+input_file = "tests/inputs/tetris-line-clear.toml"
+golden = "3bf192ee35d48d1e"
+note = "Play-through: Tetris: the I piece dropping flat into the 4-wide gap"
+
+[[rom]]
+path = "Games/Tetris (USA).zip"
+check = "none"
+frames = 1520
+input_file = "tests/inputs/tetris-line-clear.toml"
+golden = "2f6c635b4ab747e7"
+note = "Play-through: Tetris: bottom row cleared, LINES 001, score 117"
+
+[[rom]]
+path = "Games/Duck Hunt (World).zip"
+check = "none"
+frames = 830
+input_file = "tests/inputs/duck-hunt-hit.toml"
+golden = "efe3671b9e6637a2"
+note = "Play-through: Duck Hunt: round 1, the duck in flight"
+
+[[rom]]
+path = "Games/Duck Hunt (World).zip"
+check = "none"
+frames = 900
+input_file = "tests/inputs/duck-hunt-hit.toml"
+golden = "30dcfba87cce1104"
+note = "Play-through: Duck Hunt: Zapper hit, score 500, first HIT marker"
+
+[[rom]]
+path = "Games/Duck Hunt (World).zip"
+check = "none"
+frames = 1050
+input_file = "tests/inputs/duck-hunt-hit.toml"
+golden = "17408591ec264896"
+note = "Play-through: Duck Hunt: the dog holds up the duck"

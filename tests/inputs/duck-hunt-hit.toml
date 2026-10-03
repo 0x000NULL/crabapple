@@ -1,0 +1,12 @@
+# Duck Hunt: Game A with a Zapper on port 2 (aim/TRIGGER steps). The aim point is the duck's
+# position at frame 880 (read off the frame); the gun stays on it through the game's black and
+# white-box frames, then points away. Hit, score 500, the dog holds the duck up.
+steps = [
+  { frame = 100, aim = [-1, -1] },
+  { frame = 200, press = "START" },
+  { frame = 208, release = "START" },
+  { frame = 880, aim = [131, 75] },
+  { frame = 880, press = "TRIGGER" },
+  { frame = 884, release = "TRIGGER" },
+  { frame = 930, aim = [-1, -1] },
+]
