@@ -10,16 +10,6 @@ code = 2
 cause = "not modelled: during DMA the 2A03's internal APU-register decode also responds when the halted CPU address is in page $40, so DMA reads conflict with $4000-$401F"
 
 [[fail]]
-name = "Explicit DMA Abort"
-code = 2
-cause = "DMA abort rules ($4015 disable during a pending DMC DMA) not modelled"
-
-[[fail]]
-name = "Implicit DMA Abort"
-code = 2
-cause = "DMA abort rules (sample end during a pending DMC DMA) not modelled"
-
-[[fail]]
 name = "APU Register Activation"
 code = 4
 cause = "not modelled: same internal APU-register decode during DMA as 'DMC DMA Bus Conflicts'"

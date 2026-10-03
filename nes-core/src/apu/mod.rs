@@ -33,6 +33,7 @@ pub struct Apu {
     pub dmc: Dmc,
     /// CPU cycles until a $4015 DMC enable takes effect (0 = none pending).
     dmc_enable_at: u8,
+    dmc_disable: bool,
     /// $4015 channel enables (bits 0-3).
     enable_bits: u8,
     /// CPU cycles since power-on (parity selects APU cycles).
@@ -104,6 +105,7 @@ impl Apu {
             noise: Noise::new(pal),
             dmc: Dmc::new(pal),
             dmc_enable_at: 0,
+            dmc_disable: false,
             enable_bits: 0,
             cycle: 0,
             fc_cycle: 0,
@@ -146,6 +148,7 @@ impl Apu {
     }
 
     pub fn write(&mut self, addr: u16, v: u8) {
+        self.dmc.clock = self.cycle;
         match addr {
             0x4000..=0x4003 => {
                 let en = self.enabled(0);
@@ -171,7 +174,9 @@ impl Apu {
                 self.set_enable(3, v & 8 != 0);
                 self.dmc.irq = false;
                 if v & 0x10 == 0 {
-                    self.dmc.set_enabled(false);
+                    // Lands at the end of this cycle, after its DMC tick: a reload that tick
+                    // schedules still happens (AccuracyCoin "Explicit DMA Abort" 7).
+                    self.dmc_disable = true;
                     self.dmc_enable_at = 0;
                 } else {
                     // Enabling takes effect 3 or 4 cycles later, by APU-cycle parity, so a load DMA
@@ -293,6 +298,7 @@ impl Apu {
     }
 
     pub fn tick(&mut self) {
+        self.dmc.clock = self.cycle;
         if self.dmc_enable_at > 0 {
             self.dmc_enable_at -= 1;
             if self.dmc_enable_at == 0 {
@@ -311,6 +317,10 @@ impl Apu {
             self.pulse2.clock_timer();
             self.noise.clock_timer();
             self.dmc.clock_timer();
+        }
+        if self.dmc_disable {
+            self.dmc_disable = false;
+            self.dmc.set_enabled(false);
         }
         self.triangle.clock_timer();
         self.pulse1.len.commit();

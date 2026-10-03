@@ -231,6 +231,7 @@ impl Bus {
             if dmc && dmc_stage == 2 && get {
                 let a = self.apu.dmc.addr;
                 let v = self.cycle_read(a);
+                self.apu.dmc.clock = self.cycles;
                 self.apu.dmc.dma_complete(v);
                 dmc_stage = 0;
                 continue;
@@ -308,6 +309,12 @@ impl Bus {
 impl CpuBus for Bus {
     #[inline]
     fn read(&mut self, addr: u16) -> u8 {
+        if self.apu.dmc.dma_abort {
+            // An aborted DMC DMA: one halt cycle repeating this read.
+            self.apu.dmc.dma_abort = false;
+            self.dma_ran = true;
+            self.cycle_read(addr);
+        }
         if self.oam_dma.is_some() || self.apu.dmc.dma_request {
             self.run_dma(addr);
         }
@@ -316,6 +323,8 @@ impl CpuBus for Bus {
 
     #[inline]
     fn write(&mut self, addr: u16, v: u8) {
+        // A halt that meets a write cycle is delayed, and an aborted DMA then doesn't happen.
+        self.apu.dmc.dma_abort = false;
         self.cycle_write(addr, v);
     }
 

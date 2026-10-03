@@ -325,6 +325,10 @@ impl Noise {
     }
 }
 
+/// CPU cycles between a DMC stop and the reload point (the timer tick that would request the
+/// next byte) for which the reload DMA starts and aborts.
+const ABORT_WINDOW: std::ops::RangeInclusive<u64> = 1..=2;
+
 /// The delta-modulation channel. Its memory reader does not fetch bytes itself: it raises
 /// `dma_request`, and the bus performs the DMA (stealing CPU cycles) and calls `dma_complete`.
 #[derive(Clone)]
@@ -345,6 +349,12 @@ pub struct Dmc {
     bits: u8,
     silence: bool,
     pub dma_request: bool,
+    /// A reload DMA that playback stopped just before: the CPU is halted for one cycle and the
+    /// DMA aborts (wiki "DMA", explicit and implicit stops). The bus clears it on the next cycle.
+    pub dma_abort: bool,
+    /// The APU cycle now running (kept by the APU) and the one in which playback last stopped.
+    pub clock: u64,
+    stopped_at: Option<u64>,
     pal: bool,
 }
 
@@ -366,6 +376,9 @@ impl Dmc {
             bits: 8,
             silence: true,
             dma_request: false,
+            dma_abort: false,
+            clock: 0,
+            stopped_at: None,
             pal,
         }
     }
@@ -389,8 +402,11 @@ impl Dmc {
 
     pub fn set_enabled(&mut self, on: bool) {
         if !on {
+            if self.remaining > 0 {
+                self.stopped_at = Some(self.clock);
+            }
+            // A DMA already scheduled still runs (AccuracyCoin "Explicit DMA Abort" 6-7).
             self.remaining = 0;
-            self.dma_request = false;
         } else if self.remaining == 0 {
             self.addr = self.sample_addr;
             self.remaining = self.sample_len;
@@ -405,13 +421,20 @@ impl Dmc {
         self.dma_request = false;
         self.buffer = Some(v);
         self.addr = if self.addr == 0xFFFF { 0x8000 } else { self.addr + 1 };
+        if self.remaining == 0 {
+            // playback was stopped while this DMA was already scheduled
+            return;
+        }
         self.remaining -= 1;
         if self.remaining == 0 {
             if self.looping {
                 self.addr = self.sample_addr;
                 self.remaining = self.sample_len;
-            } else if self.irq_enable {
-                self.irq = true;
+            } else {
+                self.stopped_at = Some(self.clock);
+                if self.irq_enable {
+                    self.irq = true;
+                }
             }
         }
     }
@@ -443,6 +466,10 @@ impl Dmc {
                     self.shift = b;
                     if self.remaining > 0 {
                         self.dma_request = true;
+                    } else if self.stopped_at.is_some_and(|c| ABORT_WINDOW.contains(&self.clock.wrapping_sub(c))) {
+                        // Stopped in the APU cycle before this reload would schedule: the DMA
+                        // still starts and is aborted after one cycle.
+                        self.dma_abort = true;
                     }
                 }
                 None => self.silence = true,

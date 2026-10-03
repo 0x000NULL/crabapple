@@ -6,7 +6,7 @@ reports only on screen: the frame was reviewed and its hash pinned.
 
 **Summary (2026-10-02):**
 - Every CPU, PPU, APU, reset and MMC3 test ROM passes. sprdma_and_dmc_dma only prints a clock table (no reference), so it isn't scored.
-- AccuracyCoin 130/144.
+- AccuracyCoin 132/144.
 - PAL APU 10/10.
 - The 19 milestone titles boot to gameplay.
 - Library sweep: 1,042 / 1,393 moving (`docs/library-compat.md`).
@@ -103,15 +103,13 @@ No commercial ROMs are present, so none of these boards has been checked against
 
 ## AccuracyCoin
 
-**130 / 144** (the five DRAW entries print power-on state and aren't counted). Guarded by
+**132 / 144** (the five DRAW entries print power-on state and aren't counted). Guarded by
 `nes-test/tests/accuracycoin.rs` against `tests/accuracycoin.toml`. `scripts/accuracycoin.py` prints
 the table, and `scripts/accuracycoin_one.py "<name>"` runs one test through the menu.
 
 | Test | Error | Cause |
 |---|---|---|
 | DMC DMA Bus Conflicts | 2 | not modelled: during DMA the 2A03's internal APU-register decode also responds when the halted CPU address is in page $40, so DMA reads conflict with $4000-$401F |
-| Explicit DMA Abort | 2 | DMA abort rules ($4015 disable during a pending DMC DMA) not modelled |
-| Implicit DMA Abort | 2 | DMA abort rules (sample end during a pending DMC DMA) not modelled |
 | APU Register Activation | 4 | not modelled: same internal APU-register decode during DMA as 'DMC DMA Bus Conflicts' |
 | Controller Clocking | 7 | test 7 needs the DMA bus-conflict model: a DMC read conflicting with $4016 counts as a consecutive read |
 | Internal Data Bus | 2 | not modelled: the 2A03's internal data bus (APU registers) is separate from the external bus; we have one open-bus latch |
@@ -141,6 +139,10 @@ the table, and `scripts/accuracycoin_one.py "<name>"` runs one test through the 
 - **A $4015 DMC enable lands 3 cycles after a write on a put cycle, 4 after one on a get**, so the
   load DMA halts on the get cycle of the 2nd APU cycle after the write (wiki "DMA"; AccuracyCoin
   DMA + $2002 Read).
+- **A DMC stop 1-2 cycles before a reload would schedule halts the CPU for one cycle** and the DMA
+  aborts (none if that cycle is a write). Stops are explicit ($4015 D4 = 0, which lands after the
+  write cycle's DMC tick, so a reload scheduled on that tick still runs) or implicit (a 1-byte
+  sample ending). Wiki "DMA"; AccuracyCoin Explicit and Implicit DMA Abort.
 - **DMA get cycles are odd CPU cycles** in our numbering, and the DMC and noise timers are
   clocked on APU cycles, so DMC DMA requests always land on the same parity
   (cpu_interrupts_v2 4, sprdma sync).
