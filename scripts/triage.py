@@ -194,9 +194,17 @@ def report(csv_path, doc):
         for m, n in sorted(unsup.items(), key=lambda kv: -kv[1]):
             lines.append(f"| {m} | {n} |")
         lines.append("")
+    if by.get("static"):
+        lines += ["## Static", "",
+                  "Reviewed on the contact sheet (2026-10-02): every one renders correctly. They are menus,",
+                  "pause screens, name entry, attract loops, or titles waiting for an accessory (R.O.B. for",
+                  "Gyromite and Stack-Up, the Family Trainer mat, the Barcode World reader).", ""]
     for k in ["jammed", "blank", "error"]:
         if by.get(k):
             lines += [f"## {k.capitalize()}", ""]
+            if k == "jammed":
+                lines += ["Famicom Jump II freezes at first power-on because its WRAM starts zeroed, as the wiki",
+                          "documents for hardware; a soft reset starts it (docs/COMPAT.md, mapper 153).", ""]
             if k == "blank":
                 lines += ["Most of these are a black transition frame at exactly frame 1800, not a fault. Renders at",
                           "frames 300/900/1700 (reviewed 2026-10-02) show Castelian, Darkman, Dragon Power, Gumshoe,",

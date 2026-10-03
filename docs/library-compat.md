@@ -29,7 +29,16 @@ Sound in the last second of the run: 1042 of 1393.
 | 96 | 2 |
 | 105 | 1 |
 
+## Static
+
+Reviewed on the contact sheet (2026-10-02): every one renders correctly. They are menus,
+pause screens, name entry, attract loops, or titles waiting for an accessory (R.O.B. for
+Gyromite and Stack-Up, the Family Trainer mat, the Barcode World reader).
+
 ## Jammed
+
+Famicom Jump II freezes at first power-on because its WRAM starts zeroed, as the wiki
+documents for hardware; a soft reset starts it (docs/COMPAT.md, mapper 153).
 
 - Famicom Jump II - Saikyou no 7 Nin (Japan).zip (mapper 153) pc=8003
 
