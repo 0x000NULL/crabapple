@@ -4,7 +4,7 @@
 //! queue. The image's CRC32 is stored and must match the live cartridge.
 
 pub const STATE_MAGIC: &[u8; 4] = b"NESS";
-pub const STATE_VERSION: u32 = 1;
+pub const STATE_VERSION: u32 = 2;
 
 #[cfg(feature = "savestate")]
 pub mod bytes_arr {

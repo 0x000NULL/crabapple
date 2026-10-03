@@ -41,7 +41,7 @@ const PINS: &[(&str, u64)] = &[
     ("settings-rebind", 0x94AD5BC1EDE993E6),
     ("settings-saves", 0x7399C4CD832A0103),
     ("settings-system", 0x81A9804D7927034F),
-    ("slot-file", 0x71753FE3939A241A),
+    ("slot-file", 0x58BFE7C4FF3C3E23),
     ("states", 0xDC8021C5E2972048),
     ("states-960", 0x7AF52BC8EDED93D9),
     ("states-dialog", 0x2A573BDD17219A68),

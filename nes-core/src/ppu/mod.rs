@@ -24,11 +24,18 @@ const FILL_DOTS: u8 = 4;
 /// Frames (~600 ms) after which an un-refreshed open-bus bit decays to 0.
 const DECAY_FRAMES: u32 = 36;
 
+/// Dots from a $2001 write to the PPU seeing its rendering bits (the write's own dot counts).
+const RENDER_DELAY: u8 = 3;
+
 #[derive(Clone)]
 #[cfg_attr(feature = "savestate", derive(Serialize, Deserialize))]
 pub struct Ppu {
     pub ctrl: u8,
     pub mask: u8,
+    /// PPUMASK's rendering bits (3-4) as the PPU sees them: a write reaches them RENDER_DELAY
+    /// dots later ("toggling rendering takes effect approximately 3-4 dots after the write").
+    render_mask: u8,
+    mask_pending: Option<(u8, u8)>,
     vbl: bool,
     sprite0_hit: bool,
     overflow: bool,
@@ -63,7 +70,6 @@ pub struct Ppu {
     region: Region,
     /// $2002 was read one dot before VBL would set: don't set it this frame.
     suppress_vbl: bool,
-    skip_latch: bool,
     /// Dots since power-on, mod 3, at the start of this frame: where the colour subcarrier
     /// (8 phases of 12 per dot) stands, for an NTSC composite filter. Not saved (cosmetic).
     #[cfg_attr(feature = "savestate", serde(skip))]
@@ -124,6 +130,8 @@ impl Ppu {
         Ppu {
             ctrl: 0,
             mask: 0,
+            render_mask: 0,
+            mask_pending: None,
             vbl: false,
             sprite0_hit: false,
             overflow: false,
@@ -148,7 +156,6 @@ impl Ppu {
             vbl_line,
             region,
             suppress_vbl: false,
-            skip_latch: false,
             phase3: 0,
             short_frame: false,
             nt_latch: 0,
@@ -186,6 +193,8 @@ impl Ppu {
     pub fn reset(&mut self) {
         self.ctrl = 0;
         self.mask = 0;
+        self.render_mask = 0;
+        self.mask_pending = None;
         self.w = false;
         self.read_buf = 0;
         self.update_nmi();
@@ -193,7 +202,7 @@ impl Ppu {
 
     #[inline]
     pub fn rendering(&self) -> bool {
-        self.mask & 0x18 != 0
+        self.render_mask & 0x18 != 0
     }
 
     #[inline]
@@ -322,7 +331,10 @@ impl Ppu {
                 self.t = (self.t & !0x0C00) | ((v as u16 & 3) << 10);
                 self.update_nmi();
             }
-            1 => self.mask = v,
+            1 => {
+                self.mask = v;
+                self.mask_pending = Some((v & 0x18, RENDER_DELAY));
+            }
             3 => self.oam_addr = v,
             4 => {
                 if self.rendering() && self.visible_or_pre() {
@@ -442,6 +454,14 @@ impl Ppu {
     // ---- the dot --------------------------------------------------------------------------------
 
     pub fn tick(&mut self, mapper: &mut dyn Mapper) {
+        if let Some((m, d)) = self.mask_pending {
+            if d <= 1 {
+                self.render_mask = m;
+                self.mask_pending = None;
+            } else {
+                self.mask_pending = Some((m, d - 1));
+            }
+        }
         if let Some((addr, d)) = self.fill {
             if d <= 1 {
                 self.read_buf = mapper.ppu_read(addr, &mut self.ciram);
@@ -500,15 +520,16 @@ impl Ppu {
             self.update_nmi();
         }
 
-        if pre && dot == 338 {
-            self.skip_latch = render;
-        }
-
         // Advance.
         self.dot += 1;
-        // NTSC: with rendering on, odd frames skip the last dot of the pre-render line. Whether
-        // rendering is on is sampled one dot early (ppu_vbl_nmi 10-even_odd_timing).
-        if pre && self.dot == 340 && self.odd && self.skip_latch && self.region == Region::Ntsc {
+        // NTSC: with rendering on, odd frames skip the last dot of the pre-render line. The
+        // decision uses rendering as the PPU sees it at dot 340, i.e. a $2001 write still in its
+        // RENDER_DELAY that lands on dot 340 counts (ppu_vbl_nmi 10-even_odd_timing).
+        let render_at_340 = match self.mask_pending {
+            Some((m, d)) if d <= 1 => m & 0x18 != 0,
+            _ => self.rendering(),
+        };
+        if pre && self.dot == 340 && self.odd && render_at_340 && self.region == Region::Ntsc {
             self.dot = 341;
             self.short_frame = true;
         }

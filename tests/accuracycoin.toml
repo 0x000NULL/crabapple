@@ -80,11 +80,6 @@ code = 2
 cause = "not modelled: $2006 write mixing into an in-flight nametable fetch address"
 
 [[fail]]
-name = "Stale Sprite Shift Regs"
-code = 3
-cause = "test 3 depends on re-enabling rendering just after dot 339; with the same 2-4 dot alignment offset as '$2002 flag timing' we land before it"
-
-[[fail]]
 name = "Frozen OAM2 Increment"
 code = 2
 cause = "not modelled: the OAM2 address register and its overflow flag during sprite fetch (we index OAM2 by slot)"
@@ -92,4 +87,4 @@ cause = "not modelled: the OAM2 address register and its overflow flag during sp
 [[fail]]
 name = "Misaligned OAM2 Address"
 code = 4
-cause = "test 3: same alignment offset (measured read at 0,320 vs expected 324)"
+cause = "test 4: no OAM2 address register (OAM2 is indexed by slot), so disabling rendering during sprite fetch does not misalign it"
