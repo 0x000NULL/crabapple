@@ -180,7 +180,10 @@ the table, and `scripts/accuracycoin_one.py "<name>"` runs one test through the 
   the AM/vibrato LFOs are 3.7 Hz / 4.8 dB and 6.4 Hz / ±0.4%, and key scaling and feedback use
   heuristic formulas, with no log-sin/exp tables. It only matters for Lagrange Point and Tiny
   Toon Adventures 2; a 30 s capture of Lagrange Point (`nes-test ... --pcm`) is the listening
-  check.
+  check. The FM operators' analogue state (phase, envelope level) is not part of a save state:
+  a load rebuilds the chip from its registers, so a sounding note restarts at its next key-on.
+  With run-ahead on, that happens every frame, so VRC7 music can click; the Run-ahead setting
+  says so.
 - **KIL opcodes** freeze the CPU. The bus keeps cycling (`$FFFF` reads), so the PPU keeps
   running. SST skips them because it models a stopped clock.
 

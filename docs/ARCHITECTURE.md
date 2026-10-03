@@ -123,13 +123,23 @@ all fit the same interface. The other hooks:
 NES 2.0 submappers select variants: MMC3 rev A (4), VRC2/VRC4 address lines, and bus conflicts
 on discrete boards (2). An iNES 1.0 header gets the most compatible guess.
 
+Game Genie codes (`cheats.rs`, decoded as the wiki's "Game Genie" page lays out the letters)
+sit where the hardware does, between the console and the cartridge: `Bus::read_raw` passes
+every $8000-$FFFF byte the mapper returns through `Cheat::apply`. CPU reads, dummy reads and DMC
+sample fetches are all patched. An 8-letter code patches only while the cartridge drives its
+compare byte, so a bank switch that moves other code under the address leaves it alone. `peek`
+shows the cartridge's own byte. `Nes::set_cheats` replaces the list. Codes are not part of a
+save state, so they survive loads and resets.
+
 ## Saves
 
 Battery PRG-RAM goes to `<rom>.sav` beside the ROM (`nes_test::save_path_for`). Savestates use
 magic `NESS` plus a u32 `STATE_VERSION`, then bincode, and refuse a version mismatch, as in
 Strawberry. `Nes::save_state` / `load_state` are the machine-level API; the CPU, PPU and board
 derive serde behind the `savestate` feature, with ROM images skipped and re-adopted from the
-live machine.
+live machine. Saving serialises through a borrowed `StateRef`, the same bytes as the owned
+`State` (a unit test holds them equal), so a save copies nothing it does not write. Run-ahead
+saves and loads one state per frame.
 
 ## Frontend
 
@@ -175,6 +185,21 @@ newest whole and the rest XOR-delta coded against their successor (2 frames apar
 the rewind key loads one per frame and runs a frame to redraw); `ntsc.rs` is the composite
 filter `Video::present_game` uses before scaling when the frame holds game texels only;
 `record.rs` writes `--record-input` scripts; `pixels::set_region` picks the PAL colour table.
+Run-ahead (`Session::run_ahead_frames`): after the real frame has been run, heard and fed to
+rewind and the battery save, the session saves a state, runs 1-2 frames with the same input
+while throwing their sound away, and loads the state back. `load_state` keeps the live frame
+buffer, so the picture shown is the speculative one. The pads, the Four Score and the Zapper
+are part of a state, so `reapply_input` puts the live input back after every load (rewind
+uses it too). Run-ahead skips fast-forward and a jammed CPU.
+Resume: `App::finish_session` (QUIT, or the window closing) writes the place to slot 9
+(`glue::RESUME_SLOT`, `<rom>.s9.state`) with the slot format, so it has a picture and a version
+check. `SlotSet` only scans 1-8, so it never shows as a slot. `start_game(rom, offer_resume)`
+offers it on a plain start from the library: `Session::offer_resume` resumes straight away or
+sets `resume_prompt`, the saved picture that `frame_to_present` draws `overlay/resume.rs` over.
+`cheats.rs` (frontend) keeps `<rom>.cheats.toml`; the pause menu's CHEATS page edits it, and
+its ADD CODE fields take keys as text, ignoring the menu's A/B and the hotkeys.
+`recent.rs` keeps `<cache>/crabapple/recent.toml` for the library's Recent tab. Favourites and
+the last tab are settings.
 Command-line couch flags: `--slot N` (`Session::load_start_slot`), `--fullscreen`
 (`Video::new_fullscreen`, display size from `GetSystemMetrics` on Windows; the window size is
 not saved) and `--exit-on-quit` (pause-menu QUIT sets `App::quit`).

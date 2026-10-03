@@ -7,6 +7,21 @@
   the display size for that run, `--exit-on-quit` makes the pause menu's QUIT exit with code 0,
   and a gamepad opens the pause menu with Guide or SELECT+START held for one second. The same
   set as Strawberry's.
+- Run-ahead (Settings › Sound & timing: off, 1 or 2 frames). The real frame plays and is heard,
+  then the next ones run silently with the same input and their picture is shown, and the real
+  state is loaded back. Recording, rewind and saves only see real frames. Saving a state no
+  longer deep-copies the frame buffer, the sample queue and the ROM images (the bytes are
+  unchanged).
+- Game Genie codes. 6- and 8-letter codes, plus raw `AAAA:VV` / `AAAA?CC:VV`, patch cartridge
+  reads at $8000-$FFFF (CPU, dummy and DMC reads, as the hardware does); 8-letter codes patch
+  only while their compare byte is there. They are kept per game in `<rom>.cheats.toml`. The
+  pause menu has a CHEATS page: toggle, delete, and ADD CODE typed on the keyboard.
+- Resume where you left off (Settings › Saves: ask, always, off). Quitting mid-game keeps the
+  place in `<rom>.s9.state`, outside the eight slots. The next start from the library offers
+  RESUME / START OVER over that picture, or resumes straight away. Closing the window mid-game
+  now also counts the play time.
+- Library tabs: All, Recent (newest first) and Favourites (starred). F4 / Shift+F4 or a pad's
+  shoulder buttons turn them, F5 or a pad's Y stars a game, and the tab is remembered.
 
 ## v0.9.0 — 2026-10-03
 

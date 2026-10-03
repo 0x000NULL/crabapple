@@ -22,8 +22,9 @@ Where it stands:
 - Ten popular games (Zelda, Metroid, Contra, Tetris, Duck Hunt, Punch-Out!!, SMB2, Ninja Gaiden,
   Excitebike, Final Fantasy) are played by input scripts in the test suite: see
   `docs/playthroughs.md` for the screenshots.
-- The player has save states, rewind (hold Backspace), an NTSC composite filter, the Zapper on
-  the mouse, the Four Score, and PAL colours for PAL games.
+- The player has save states, rewind (hold Backspace), run-ahead, Game Genie codes, resume
+  where you left off, Recent and Favourites tabs in the library, an NTSC composite filter, the
+  Zapper on the mouse, the Four Score, and PAL colours for PAL games.
 
 Packages for Windows and Linux are on the GitHub release page (v0.9.0 is the first).
 `QUICKSTART.md` covers running the player. `PROGRESS.md` gives the current state,
@@ -60,8 +61,9 @@ The player is the Fruit Basket frontend Strawberry uses (the shared
 [fruit-basket](https://github.com/0x000NULL/fruit-basket) crates): a library of cartridges with
 title-screen labels, the game on a dark letterbox at whole-number scales, a pause menu drawn in
 the picture, eight save-state slots per game, settings laid out as a manual, and a developer
-bench. Battery saves go to `<rom>.sav` and states to `<rom>.s1.state` … `.s8.state`, beside the
-ROM. Settings live in `<config dir>/crabapple/settings.toml`.
+bench. Battery saves go to `<rom>.sav`, states to `<rom>.s1.state` … `.s8.state`, the resume
+point to `<rom>.s9.state` and Game Genie codes to `<rom>.cheats.toml`, all beside the ROM.
+Settings live in `<config dir>/crabapple/settings.toml`.
 
 | Player 1 | Player 2 | NES |
 |---|---|---|
@@ -77,7 +79,7 @@ UUID). Everything is rebindable in Settings.
 
 | Key | Does |
 |---|---|
-| Esc / P | pause menu (resume, save and load states, reset, settings, bench, quit) |
+| Esc / P | pause menu (resume, save and load states, cheats, reset, settings, bench, quit) |
 | Guide, or Select+Start held 1 s (pad) | pause menu from a controller |
 | Tab (hold) | fast-forward |
 | Backspace (hold) | rewind |
@@ -91,6 +93,28 @@ UUID). Everything is rebindable in Settings.
 
 Settings › Saves · Accessories plugs in the Zapper (the mouse) and the Four Score (players 3-4
 on pads 3-4); Settings › Picture filter has an NTSC TV composite filter.
+
+In the library, Z plays, X ejects, F3 resumes the newest save state and F2 opens the save
+states. F4 and Shift+F4 (or a pad's shoulder buttons) turn the All, Recent and Favourites tabs,
+and F5 (or a pad's Y) stars the selected game.
+
+- **Run-ahead** (Settings › Sound & timing: off, 1 or 2 frames) shows the game one or two
+  frames ahead, so it answers your buttons sooner. It costs about one extra frame of CPU per
+  frame (SMB runs at ~280 fps headless with 1 frame). VRC7 music may click, because the FM
+  chip's analogue state is not part of a save state.
+- **Resume** (Settings › Saves: ask, always, off): quitting mid-game keeps your place. The next
+  time the game starts from the library, it asks RESUME / START OVER over the picture where you
+  stopped, or resumes straight away. `--slot N` and the library's Resume skip it.
+- **Cheats** (pause menu › CHEATS): Game Genie codes, 6 or 8 letters, or raw `AAAA:VV` and
+  `AAAA?CC:VV`. A switches a code on or off, SELECT twice deletes it, and ADD CODE takes a code
+  and a name from the keyboard. Codes are kept per game and can be edited by hand:
+
+  ```toml
+  [[code]]
+  code = "SXIOPO"
+  name = "Infinite lives"
+  on = true
+  ```
 
 For launchers and the couch: `--slot N` starts from save-state slot N (1-8), `--fullscreen`
 opens a borderless window at the display size for that run, and `--exit-on-quit` makes the
