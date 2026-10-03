@@ -20,10 +20,10 @@ use crate::screens::bench::{BenchCtx, BenchOutcome, BenchScreen};
 use crate::screens::library::{LibraryOutcome, LibraryScreen};
 use crate::screens::settings::{SettingsCtx, SettingsOutcome, SettingsScreen};
 use crate::screens::states::{StatesCtx, StatesOutcome, StatesScreen};
-use crate::settings::{AudioMode, PictureSize, Settings};
+use crate::settings::{AudioMode, PictureSize, ResumeMode, Settings};
 use crate::slots::{self, SlotSet};
 use crate::ui::fmt::frames_to_secs;
-use crate::ui::input::{KeyMap, PadMap, UiInput};
+use crate::ui::input::{Action, KeyMap, PadMap, UiInput};
 use crate::ui::{self, Canvas, Fonts, NIGHT};
 use crate::window::{Filter, Video};
 use anyhow::Result;
@@ -111,6 +111,8 @@ pub struct Session {
     /// The game's Game Genie codes, and whether they changed since the pause menu opened.
     pub cheats: CheatList,
     cheats_changed: bool,
+    /// RESUME / START OVER is showing over this picture (the place the last session quit).
+    pub resume_prompt: Option<Vec<u16>>,
 }
 
 impl Session {
@@ -185,6 +187,7 @@ impl Session {
             run_ahead: 0,
             cheats,
             cheats_changed: false,
+            resume_prompt: None,
         })
     }
 
@@ -415,12 +418,73 @@ impl Session {
     pub fn load_slot(&mut self, slot: u8) -> Result<(), slots::SlotError> {
         let meta = NES_SLOTS.load(&mut Machine(&mut self.nes), &self.rom, slot)?;
         self.slots.set(meta);
+        self.state_loaded();
+        Ok(())
+    }
+
+    fn state_loaded(&mut self) {
         if let Some(r) = &mut self.recorder {
             r.diverged(self.frames, "a save state was loaded");
         }
         self.jammed = false;
+        self.reapply_input();
         self.resync();
+    }
+
+    /// Keep the place on quitting (`RESUME_SLOT`, never one of the eight).
+    pub fn save_resume(&mut self) -> Result<()> {
+        let play = self.play_secs();
+        NES_SLOTS.save(&Machine(&mut self.nes), &self.rom, crate::glue::RESUME_SLOT, play)?;
         Ok(())
+    }
+
+    /// The picture of a loadable resume state, if there is one.
+    pub fn resume_picture(&self) -> Option<Vec<u16>> {
+        match NES_SLOTS.read_meta(&self.rom, crate::glue::RESUME_SLOT) {
+            Ok(m) if m.broken.is_none() => Some(m.frame_full),
+            Ok(m) => {
+                eprintln!("resume: {}", m.broken.unwrap_or_default());
+                None
+            }
+            Err(_) => None,
+        }
+    }
+
+    /// Go back to where the last session quit.
+    pub fn load_resume(&mut self) -> Result<(), slots::SlotError> {
+        NES_SLOTS.load(&mut Machine(&mut self.nes), &self.rom, crate::glue::RESUME_SLOT)?;
+        self.state_loaded();
+        Ok(())
+    }
+
+    /// At the start of a game: resume straight away, or show the prompt, when there is a place
+    /// to resume.
+    pub fn offer_resume(&mut self, mode: ResumeMode) {
+        if mode == ResumeMode::Off {
+            return;
+        }
+        let Some(picture) = self.resume_picture() else { return };
+        if mode == ResumeMode::Always {
+            self.answer_resume(true);
+        } else {
+            self.set_paused(true);
+            self.resume_prompt = Some(picture);
+        }
+    }
+
+    /// The prompt's answer: resume (true) or start over; play starts either way.
+    pub fn answer_resume(&mut self, resume: bool) {
+        self.resume_prompt = None;
+        self.set_paused(false);
+        if resume {
+            match self.load_resume() {
+                Ok(()) => self.show_toast("RESUMED"),
+                Err(e) => {
+                    eprintln!("resume: {e}");
+                    self.show_toast("COULDN'T RESUME");
+                }
+            }
+        }
     }
 
     pub fn title(&self) -> String {
@@ -441,12 +505,18 @@ impl Session {
                 self.toast = None;
             }
         }
-        if self.menu.is_none() && self.toast.is_none() {
+        if self.menu.is_none() && self.toast.is_none() && self.resume_prompt.is_none() {
             return self.nes.framebuffer();
         }
-        self.scratch.copy_from_slice(self.nes.framebuffer());
+        match &self.resume_prompt {
+            Some(p) if p.len() == self.scratch.len() => self.scratch.copy_from_slice(p),
+            _ => self.scratch.copy_from_slice(self.nes.framebuffer()),
+        }
         let mut o = Overlay::new(&mut self.scratch);
-        if let Some(menu) = &self.menu {
+        if self.resume_prompt.is_some() {
+            o.dim();
+            crate::overlay::resume::draw(&mut o);
+        } else if let Some(menu) = &self.menu {
             o.dim();
             let infos = crate::overlay::pause::slot_infos(&self.slots);
             menu.draw(&mut o, &infos, now);
@@ -565,7 +635,7 @@ impl App {
             pad_pause: crate::input::PadPause::default(),
         };
         if let Some(rom) = &cli.rom {
-            app.start_game(rom)?;
+            app.start_game(rom, cli.slot.is_none())?;
             app.library_screen.select(rom);
             if let Some(n) = cli.slot {
                 app.slot_cursor = n;
@@ -606,11 +676,11 @@ impl App {
             LibraryOutcome::None => {}
             LibraryOutcome::Quit => self.quit = true,
             LibraryOutcome::Play(p) => {
-                if let Err(e) = self.start_game(&p) {
+                if let Err(e) = self.start_game(&p, true) {
                     eprintln!("cannot start {}: {e:#}", p.display());
                 }
             }
-            LibraryOutcome::ResumeLatest(p) => match self.start_game(&p) {
+            LibraryOutcome::ResumeLatest(p) => match self.start_game(&p, false) {
                 Ok(()) => {
                     let latest = self.session.as_ref().and_then(|s| s.slots.latest().map(|m| m.slot));
                     if let (Some(n), Some(s)) = (latest, self.session.as_mut()) {
@@ -652,8 +722,9 @@ impl App {
         }
     }
 
-    /// Boot `rom` and switch to the Game screen.
-    pub fn start_game(&mut self, rom: &Path) -> Result<()> {
+    /// Boot `rom` and switch to the Game screen. `offer_resume`: a plain start (not one that
+    /// loads a slot straight away) picks up where the last session quit, per Settings › Resume.
+    pub fn start_game(&mut self, rom: &Path, offer_resume: bool) -> Result<()> {
         let mut s = Session::new(rom, self.settings.audio, self.settings.audio_device.as_deref(), self.settings.volume)?;
         s.autosave_frames = self.settings.autosave_frames;
         s.four_score = self.settings.four_score;
@@ -671,6 +742,9 @@ impl App {
             s.recorder = Some(crate::record::Recorder::new(p));
         }
         s.set_rewind_seconds(self.settings.rewind_seconds);
+        if offer_resume {
+            s.offer_resume(self.settings.resume);
+        }
         self.title_is_library = false;
         self.slot_cursor = s.slots.latest().map(|m| m.slot).unwrap_or(1);
         self.session = Some(s);
@@ -681,14 +755,25 @@ impl App {
     /// Flush saves and drop the session (QUIT in the pause menu); back to the library.
     pub fn end_game(&mut self) {
         if let Some(mut s) = self.session.take() {
-            s.flush_save();
-            let played = frames_to_secs(s.frames, s.rate);
-            self.library.record_played(&s.rom, played);
+            self.finish_session(&mut s);
             self.library_screen.select(&s.rom);
             self.library_screen.refresh_slots();
         }
         self.title_is_library = false;
         self.screen = Screen::Library;
+    }
+
+    /// A session ends (QUIT, or the window closing): keep the place for Resume, write the
+    /// battery save, count the play time.
+    fn finish_session(&mut self, s: &mut Session) {
+        // a session still at the prompt has not played: keep the place it would resume
+        if self.settings.resume != ResumeMode::Off && s.frames > 0 && s.resume_prompt.is_none() {
+            if let Err(e) = s.save_resume() {
+                eprintln!("resume state: {e:#}");
+            }
+        }
+        s.flush_save();
+        self.library.record_played(&s.rom, frames_to_secs(s.frames, s.rate));
     }
 
     /// Initial window size: `--scale N` means exactly the picture at N, else the design size.
@@ -882,7 +967,7 @@ impl App {
                 self.slot_cursor = n;
                 if self.session.is_none() {
                     if let Some((rom, _, _)) = self.states_rom.take() {
-                        self.start_game(&rom)?;
+                        self.start_game(&rom, false)?;
                     }
                 }
                 if let Some(s) = self.session.as_mut() {
@@ -1015,6 +1100,16 @@ impl App {
         }
         let slot = self.slot_cursor;
         let Some(s) = self.session.as_mut() else { return Ok(()) };
+
+        // --- resume prompt: A (or Enter) resumes, B (or Esc) starts over ------------------------
+        if s.resume_prompt.is_some() {
+            if input.action(Action::Confirm) || input.action(Action::Start) {
+                s.answer_resume(true);
+            } else if input.action(Action::Back) || hotkeys.contains(&Hotkey::Pause) {
+                s.answer_resume(false);
+            }
+            return Ok(());
+        }
 
         // --- pause menu ----------------------------------------------------------------------
         if let Some(mut menu) = s.menu.take() {
@@ -1297,8 +1392,8 @@ impl App {
             self.settings.window = Some((window.0 as u32, window.1 as u32));
             self.save_settings();
         }
-        if let Some(s) = self.session.as_mut() {
-            s.flush_save();
+        if let Some(mut s) = self.session.take() {
+            self.finish_session(&mut s);
             let audio_stats = match &s.audio {
                 Some(a) => format!("audio underruns {}, dropped frames {}", a.underruns(), a.dropped()),
                 None => "no audio".to_string(),
@@ -1370,6 +1465,52 @@ mod tests {
         prg[0x3FFC..0x3FFE].copy_from_slice(&[0x00, 0x80]);
         prg[0x3FFE..0x4000].copy_from_slice(&[0x00, 0x80]);
         rom
+    }
+
+    #[test]
+    fn quitting_keeps_the_place_and_the_next_start_offers_it() {
+        let dir = std::env::temp_dir().join(format!("crabapple-resume-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let rom = dir.join("Count (USA).nes");
+        std::fs::write(&rom, counting_rom()).unwrap();
+        let mut s = Session::new(&rom, AudioMode::Off, None, 10).unwrap();
+        s.offer_resume(ResumeMode::Ask);
+        assert!(s.resume_prompt.is_none() && !s.paused, "nothing to resume yet");
+        for _ in 0..40 {
+            s.step();
+        }
+        s.save_resume().unwrap();
+        let place = s.nes.save_state();
+        let picture = s.nes.framebuffer().to_vec();
+        assert!(s.slots.slots.iter().all(|m| m.is_none()), "not one of the eight slots");
+        assert_eq!(crate::glue::scan_slots(&rom).slots.iter().flatten().count(), 0);
+
+        let mut ask = Session::new(&rom, AudioMode::Off, None, 10).unwrap();
+        ask.offer_resume(ResumeMode::Ask);
+        assert!(ask.paused, "the game waits for the answer");
+        assert_eq!(ask.resume_prompt.as_deref(), Some(&picture[..]), "over the picture at quitting");
+        let shown = ask.frame_to_present(Instant::now()).to_vec();
+        assert_ne!(shown, picture, "the prompt is drawn");
+        ask.answer_resume(true);
+        assert!(!ask.paused && ask.resume_prompt.is_none());
+        assert_eq!(ask.nes.save_state(), place, "resumed");
+
+        let mut fresh = Session::new(&rom, AudioMode::Off, None, 10).unwrap();
+        fresh.offer_resume(ResumeMode::Ask);
+        fresh.answer_resume(false);
+        assert_eq!(fresh.nes.bus.ppu.frame, 0, "START OVER boots fresh");
+
+        let mut always = Session::new(&rom, AudioMode::Off, None, 10).unwrap();
+        always.offer_resume(ResumeMode::Always);
+        assert!(always.resume_prompt.is_none() && !always.paused);
+        assert_eq!(always.nes.save_state(), place);
+
+        let mut off = Session::new(&rom, AudioMode::Off, None, 10).unwrap();
+        off.offer_resume(ResumeMode::Off);
+        assert!(off.resume_prompt.is_none());
+        assert_eq!(off.nes.bus.ppu.frame, 0);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

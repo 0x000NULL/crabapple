@@ -36,6 +36,7 @@ const PINS: &[(&str, u64)] = &[
     ("overlay-load-p2", 0xF0A84F5E08059376),
     ("overlay-main", 0x5C408D2EA1AABE9B),
     ("overlay-message", 0x28A1B7FA4B5FD00C),
+    ("overlay-resume", 0x50743D5676D6985C),
     ("overlay-save", 0xA82B28071CC59116),
     ("overlay-thumb", 0x1CC93BDF2F496946),
     ("overlay-toast", 0xCC07F731C3DF6660),
@@ -44,7 +45,7 @@ const PINS: &[(&str, u64)] = &[
     ("settings-controls", 0xD91932510E12F177),
     ("settings-controls-p2", 0x1668D4FD2054FE12),
     ("settings-rebind", 0x94AD5BC1EDE993E6),
-    ("settings-saves", 0x7399C4CD832A0103),
+    ("settings-saves", 0xDF8AE775AD4024AC),
     ("settings-system", 0xFF9CA3D0850238D2),
     ("slot-file", 0x58BFE7C4FF3C3E23),
     ("states", 0xDC8021C5E2972048),
@@ -172,6 +173,11 @@ fn pinned_overlay() {
     let mut fb = base.clone();
     Overlay::new(&mut fb).toast("SAVED TO SLOT 2");
     check_frame("overlay-toast", &fb);
+    let mut fb = test_frame(2);
+    let mut o = Overlay::new(&mut fb);
+    o.dim();
+    crate::overlay::resume::draw(&mut o);
+    check_frame("overlay-resume", &fb);
     let mut fb = base.clone();
     let mut m = PauseMenu::new(1);
     m.show_message("NOTHING IN SLOT 4", now);
@@ -263,6 +269,7 @@ library_folders = [
 pacing = "audio_clocked"
 picture = "largest"
 pixel_aspect = "square"
+resume = "ask"
 rewind_seconds = 10
 run_ahead = 0
 volume = 10

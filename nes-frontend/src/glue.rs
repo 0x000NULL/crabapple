@@ -17,6 +17,10 @@ pub const NES_SLOTS: SlotFormat = SlotFormat {
     frame_h: SCREEN_H,
 };
 
+/// Where a session that quits mid-game keeps its place (`<rom>.s9.state`): past the eight
+/// slots, so the slot lists never show it.
+pub const RESUME_SLOT: u8 = 9;
+
 /// A running machine as the generic save and slot code sees it (the traits and `Nes` are both
 /// foreign to this crate, so a local wrapper carries the impls).
 pub struct Machine<'a>(pub &'a mut Nes);

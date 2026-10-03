@@ -10,6 +10,7 @@
 
 pub mod font5x5;
 pub mod pause;
+pub mod resume;
 
 use crate::config::{OVERSCAN, SCREEN_H, SCREEN_W};
 use crate::pixels::{CREAM, DIM, EMPTY, INK, RED, SHADE};

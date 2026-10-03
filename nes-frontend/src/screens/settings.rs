@@ -13,7 +13,7 @@
 
 use crate::debug_ui::{Hotkey, HotkeyMap};
 use crate::input::bit;
-use crate::settings::{AudioMode, FfLimit, Filter, Pacing, PictureSize, PixelAspect, Settings};
+use crate::settings::{AudioMode, FfLimit, Filter, Pacing, PictureSize, PixelAspect, ResumeMode, Settings};
 use crate::ui::canvas::{round_rect_path, segs_to_path, Canvas, Clip};
 use crate::ui::drawings::{self, Drawing, Geometry};
 use crate::ui::input::{bindable, key_name, pad_button_name, Action, KeyMap, PadMap, UiInput};
@@ -89,6 +89,7 @@ enum Item {
     Zapper,
     FourScore,
     RunAhead,
+    Resume,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -234,6 +235,7 @@ fn option_labels(item: Item, ctx: &SettingsCtx) -> Vec<String> {
         Item::Zapper => s(&["Controller", "Zapper (mouse)"]),
         Item::FourScore => s(&["Off", "On"]),
         Item::RunAhead => s(&["Off", "1 frame", "2 frames"]),
+        Item::Resume => s(&["Ask", "Always", "Off"]),
         Item::Device => {
             let mut v = vec!["Default".to_string()];
             v.extend(ctx.audio_devices.iter().cloned());
@@ -267,6 +269,7 @@ fn option_selected(item: Item, player: usize, ctx: &SettingsCtx) -> Option<usize
         Item::Zapper => Some(st.zapper as usize),
         Item::FourScore => Some(st.four_score as usize),
         Item::RunAhead => Some(st.run_ahead.min(2) as usize),
+        Item::Resume => Some(st.resume as usize),
         Item::Autosave => match st.autosave_frames {
             60 => Some(0),
             300 => Some(1),
@@ -348,7 +351,7 @@ impl SettingsScreen {
                 v.extend([Item::AddFolder, Item::Device, Item::Audio, Item::Pacing, Item::FfLimit, Item::RunAhead]);
                 v
             }
-            _ => vec![Item::Zapper, Item::FourScore, Item::Autosave, Item::OpenFolder, Item::Rewind],
+            _ => vec![Item::Zapper, Item::FourScore, Item::Autosave, Item::OpenFolder, Item::Rewind, Item::Resume],
         }
     }
 
@@ -471,6 +474,7 @@ impl SettingsScreen {
             Item::Zapper => st.zapper = i == 1,
             Item::FourScore => st.four_score = i == 1,
             Item::RunAhead => st.run_ahead = i.min(2) as u8,
+            Item::Resume => st.resume = [ResumeMode::Ask, ResumeMode::Always, ResumeMode::Off][i.min(2)],
             Item::Device => {
                 if i == 0 {
                     st.audio_device = None;
@@ -1266,7 +1270,7 @@ impl SettingsScreen {
         let (x, w) = Self::column(r, 0);
         let mut y = r.y + 24.0 - self.scroll[0];
         y += page_title(cv, x, y, "Saves") - 4.0;
-        let (_, y1) = self.item_begin(cv, x, y, w, 1, "Where things go", "Game saves (.sav) and save states (.s1.state … .s8.state) are written beside the ROM.");
+        let (_, y1) = self.item_begin(cv, x, y, w, 1, "Where things go", "Game saves (.sav), save states (.s1.state … .s8.state), the resume point (.s9.state) and cheats (.cheats.toml) are written beside the ROM.");
         let here = match (&self.game_dir, ctx.settings.library_folders.first()) {
             (Some(d), _) => d.to_string_lossy().into_owned(),
             (None, Some(d)) => d.to_string_lossy().into_owned(),
@@ -1297,7 +1301,8 @@ impl SettingsScreen {
         let y = self.item_end(cv, Item::OpenFolder, x, w, top, end, 1);
         let back = ctx.hotkeys.key_for(Hotkey::Rewind).map(key_name).unwrap_or_else(|| "the rewind key".into());
         let desc = format!("Hold {back} to play the last seconds backwards. Each second kept costs a little memory.");
-        self.option_item(cv, ctx, Item::Rewind, 4, "Rewind", &desc, r, y, 1) + 12.0
+        let y = self.option_item(cv, ctx, Item::Rewind, 4, "Rewind", &desc, r, y, 1);
+        self.option_item(cv, ctx, Item::Resume, 5, "Resume", "Quitting mid-game keeps your place. Next time: ask whether to resume, resume straight away, or always start fresh.", r, y, 1) + 12.0
     }
 }
 
@@ -1392,7 +1397,7 @@ mod tests {
         assert_eq!(scr.spread(), 2);
         scr.update(&act(Action::NextPage), &mut ctx);
         assert_eq!(scr.spread(), 2, "the last spread stays");
-        assert_eq!(scr.items(&ctx), vec![Item::Zapper, Item::FourScore, Item::Autosave, Item::OpenFolder, Item::Rewind]);
+        assert_eq!(scr.items(&ctx), vec![Item::Zapper, Item::FourScore, Item::Autosave, Item::OpenFolder, Item::Rewind, Item::Resume]);
         scr.update(&act(Action::PrevPage), &mut ctx);
         scr.update(&act(Action::PrevPage), &mut ctx);
         assert_eq!(scr.spread(), 0);

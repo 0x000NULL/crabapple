@@ -114,6 +114,19 @@ pub enum AudioMode {
     Off,
 }
 
+/// Quitting mid-game keeps the place (`<rom>.s9.state`); what the next start does with it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ResumeMode {
+    /// Offer RESUME / START OVER.
+    #[default]
+    Ask,
+    /// Resume straight away.
+    Always,
+    /// Neither keep nor offer it.
+    Off,
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Pacing {
@@ -242,6 +255,8 @@ pub struct Settings {
     pub rewind_seconds: u32,
     /// Frames of run-ahead (0 = off, at most 2).
     pub run_ahead: u8,
+    /// Resume where the last session quit.
+    pub resume: ResumeMode,
     /// Remembered window size.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub window: Option<(u32, u32)>,
@@ -276,6 +291,7 @@ impl Default for Settings {
             four_score: false,
             rewind_seconds: 10,
             run_ahead: 0,
+            resume: ResumeMode::Ask,
             window: None,
             extra: Hidden::default(),
             cli: Hidden::default(),
@@ -284,7 +300,7 @@ impl Default for Settings {
 }
 
 /// Every key this version writes.
-const KNOWN_KEYS: [&str; 21] = [
+const KNOWN_KEYS: [&str; 22] = [
     "picture",
     "filter",
     "crop_overscan",
@@ -305,6 +321,7 @@ const KNOWN_KEYS: [&str; 21] = [
     "four_score",
     "rewind_seconds",
     "run_ahead",
+    "resume",
     "window",
 ];
 
@@ -347,6 +364,7 @@ impl Settings {
         field!(four_score);
         field!(rewind_seconds);
         field!(run_ahead);
+        field!(resume);
         field!(window);
         s.volume = s.volume.min(10);
         s.autosave_frames = s.autosave_frames.max(1);
