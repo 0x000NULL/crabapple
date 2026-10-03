@@ -149,9 +149,13 @@ seams between the generic half and the NES half:
 - `input::NES_BUTTONS`, a `ButtonSet` in `Buttons` bit order with `MenuRoles` A confirm, B back,
   SELECT / START previous / next page (START also starts). Player 1 and player 2 each have a
   `KeyMap` (`[keymap]`, `[keymap_p2]`); every gamepad shares one `PadMap` (`[gamepad]`) and
-  `basket_app::pads` gives each pad a port (`Ports::Assigned { count: 2 }`, `gamepad_ports`
-  first, then connection order). `Video::gather_input` packs player 2's byte into the high byte
-  of `UiInput::game_mask`; `Session::set_buttons` hands the two bytes to `Nes::set_buttons`.
+  `basket_app::pads` gives each pad a port (`Ports::Assigned { count: 2 }`, 4 with the Four
+  Score; `gamepad_ports` first, then connection order). `Video::gather_input` packs player 2's
+  byte into the high byte of `UiInput::game_mask` and players 3-4 into `Video::extra_mask`;
+  `Session::set_buttons` hands them to `Nes::set_buttons` and re-applies the Four Score every
+  frame (a state load would replace it). The Zapper is the mouse: `window_to_nes` inverts the
+  letterbox and `Session::set_zapper` plugs it into port 2. `input::PadPause` is the
+  controller route to the pause menu (Guide, or SELECT+START held 1 s).
 - `glue::Machine<'a>(&'a mut Nes)` implements `SaveRam` (battery PRG-RAM to `<rom>.sav`) and
   `Snapshot`; `glue::NES_SLOTS` is the slot format: magic `NESL`, `STATE_VERSION`, a 256x240
   picture of texels, then `Nes::save_state()`, in `<rom stem>.s<N>.state` (eight slots).
@@ -165,6 +169,15 @@ seams between the generic half and the NES half:
   `basket_ui::mark`, whole-number scales only), the icons, and the NES drawings in
   `docs/gui/drawings/` (the Library's television with the picture at 1x, the Settings
   controller, the grease-pencil ring stretched to a 256x240 frame).
+
+Session features beside the screens: `rewind.rs` keeps the last seconds as save states, the
+newest whole and the rest XOR-delta coded against their successor (2 frames apart; holding
+the rewind key loads one per frame and runs a frame to redraw); `ntsc.rs` is the composite
+filter `Video::present_game` uses before scaling when the frame holds game texels only;
+`record.rs` writes `--record-input` scripts; `pixels::set_region` picks the PAL colour table.
+Command-line couch flags: `--slot N` (`Session::load_start_slot`), `--fullscreen`
+(`Video::new_fullscreen`, display size from `GetSystemMetrics` on Windows; the window size is
+not saved) and `--exit-on-quit` (pause-menu QUIT sets `App::quit`).
 
 Screens are Strawberry's: Library (01), Game with the pause overlay (02; RESET added), Save
 states (03), Settings (04; a player toggle on the Controls page, overscan and pixel-shape

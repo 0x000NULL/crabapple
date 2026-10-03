@@ -78,7 +78,9 @@ UUID). Everything is rebindable in Settings.
 | Key | Does |
 |---|---|
 | Esc / P | pause menu (resume, save and load states, reset, settings, bench, quit) |
+| Guide, or Select+Start held 1 s (pad) | pause menu from a controller |
 | Tab (hold) | fast-forward |
+| Backspace (hold) | rewind |
 | F1 / F3 | save / load the current slot |
 | F2 | the save states screen |
 | F4 | reset |
@@ -86,6 +88,14 @@ UUID). Everything is rebindable in Settings.
 | N | advance one frame while paused |
 | F11 | screenshot beside the ROM |
 | F10 / F12 | dump the registers / the developer bench |
+
+Settings › Saves · Accessories plugs in the Zapper (the mouse) and the Four Score (players 3-4
+on pads 3-4); Settings › Picture filter has an NTSC TV composite filter.
+
+For launchers and the couch: `--slot N` starts from save-state slot N (1-8), `--fullscreen`
+opens a borderless window at the display size for that run, and `--exit-on-quit` makes the
+pause menu's QUIT close the program. `--record-input FILE` writes the session's buttons as an
+input script that `nes-test --input` replays.
 
 ![The library](docs/screenshots/window-library.png)
 
