@@ -182,3 +182,19 @@ frames = 1200
 input_file = "tests/inputs/famicom-jump-2-reset.toml"
 golden = "8b2b87d3454bc219"
 note = "Mapper 153: title after the soft reset the game needs when WRAM powers up zeroed (as on hardware, per the wiki)"
+
+[[rom]]
+path = "Games/Super Mario Bros. 3 (USA) (Rev 1).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/smb3-1-1.toml"
+golden = "555b6c4fbdb30321"
+note = "Deeper play-through: World 1-1 mid-level, MMC3 IRQ status bar live (score, timer)"
+
+[[rom]]
+path = "Games/Mega Man 2 (USA).zip"
+check = "none"
+frames = 2500
+input_file = "tests/inputs/mega-man-2-airman.toml"
+golden = "3a53c0a23aa62e9a"
+note = "Deeper play-through: Air Man's stage mid-stage with the energy meter and an Air Tikki"
