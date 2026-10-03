@@ -5,8 +5,8 @@ Each failure states its cause. CI runs the test-ROM suite on every push. "Screen
 reports only on screen: the frame was reviewed and its hash pinned.
 
 **Summary (2026-10-02):**
-- Every CPU, PPU, APU, reset and MMC3 test ROM passes except sprdma_and_dmc_dma.
-- AccuracyCoin 126/144.
+- Every CPU, PPU, APU, reset and MMC3 test ROM passes. sprdma_and_dmc_dma only prints a clock table (no reference), so it isn't scored.
+- AccuracyCoin 129/144.
 - PAL APU 10/10.
 - The 19 milestone titles boot to gameplay.
 - Library sweep: 1,042 / 1,393 moving (`docs/library-compat.md`).
@@ -49,7 +49,7 @@ reports only on screen: the frame was reviewed and its hash pinned.
 | dmc_dma_during_read4: dma_2007_write, dma_4016_read, read_write_2007 | PASS | screen ("Passed") |
 | dmc_dma_during_read4: dma_2007_read | PASS | screen: CRC 5E3DF9C4, one of the two documented results |
 | dmc_dma_during_read4: double_2007_read | PASS | screen: CRC 85CFD627, one of the four documented results |
-| sprdma_and_dmc_dma, _512 | FAIL | Reports 528 / 526 clocks. The ROM ships without its expected table, so the overlap rules of DMC DMA during OAM DMA need the nesdev DMA page re-checked (M7). |
+| sprdma_and_dmc_dma, _512 | not scored | Prints its clock table (527/528 then 525/526) and "Passed" whatever the counts; the ROM has no expected table and none is in the repo. The overlap rules it measures (wiki "DMA": a DMC fetch costs OAM DMA 2 cycles, 1 on the second-to-last put, 3 past the end on the last) are implemented and AccuracyCoin "DMC DMA + OAM DMA" passes. |
 
 ## PAL / Dendy
 
@@ -103,7 +103,7 @@ No commercial ROMs are present, so none of these boards has been checked against
 
 ## AccuracyCoin
 
-**126 / 144** (the five DRAW entries print power-on state and aren't counted). Guarded by
+**129 / 144** (the five DRAW entries print power-on state and aren't counted). Guarded by
 `nes-test/tests/accuracycoin.rs` against `tests/accuracycoin.toml`. `scripts/accuracycoin.py` prints
 the table, and `scripts/accuracycoin_one.py "<name>"` runs one test through the menu.
 
@@ -111,13 +111,11 @@ the table, and `scripts/accuracycoin_one.py "<name>"` runs one test through the 
 |---|---|---|
 | DMA + $2002 Read | 2 | load DMA latency: the DMA should halt LDA $2002's read cycle; adding the +2-cycle load latency that fixes this breaks blargg 7-dmc_basics and AccuracyCoin DMC test I, so load vs reload DMA scheduling needs re-deriving from the nesdev DMA page |
 | DMC DMA Bus Conflicts | 2 | not modelled: during DMA the 2A03's internal APU-register decode also responds when the halted CPU address is in page $40, so DMA reads conflict with $4000-$401F |
-| DMC DMA + OAM DMA | 2 | DMC-during-OAM-DMA overlap cycle counts (same gap as nes-test-roms sprdma_and_dmc_dma) |
 | Explicit DMA Abort | 2 | DMA abort rules ($4015 disable during a pending DMC DMA) not modelled |
 | Implicit DMA Abort | 2 | DMA abort rules (sample end during a pending DMC DMA) not modelled |
 | APU Register Activation | 4 | not modelled: same internal APU-register decode during DMA as 'DMC DMA Bus Conflicts' |
 | Controller Clocking | 7 | test 7 needs the DMA bus-conflict model: a DMC read conflicting with $4016 counts as a consecutive read |
 | Internal Data Bus | 2 | not modelled: the 2A03's internal data bus (APU registers) is separate from the external bus; we have one open-bus latch |
-| $2002 flag timing | 1 | CPU/PPU alignment: after AccuracyCoin's Sync_ToLine0Dot1 our reads land 2 dots earlier than the test expects (measured: 260,337 vs 260,339), although blargg ppu_vbl_nmi 1-10 pass; see PROGRESS.md |
 | OAM Corruption | 2 | not modelled: disabling rendering mid-scanline corrupts OAM |
 | $2004 Stress Test | 2 | OAM buffer modelled per dot for clear/eval/fetch, but not the overflow-state reads of OAM2 or the exact read/write sub-dot phases |
 | $2007 Stress Test | 2 | not modelled: what a $2007 read during rendering loads into the read buffer (the address bus is shared with the fetch in flight) |
@@ -125,16 +123,22 @@ the table, and `scripts/accuracycoin_one.py "<name>"` runs one test through the 
 | BG Serial In | 2 | not modelled: the BG shift registers' serial input while their reload is suppressed |
 | ALE + Read | 2 | not modelled: $2007 read ALE timing corrupting an in-flight pattern fetch |
 | Hybrid Addresses | 2 | not modelled: $2006 write mixing into an in-flight nametable fetch address |
-| Stale Sprite Shift Regs | 3 | test 3 depends on re-enabling rendering just after dot 339; with the same 2-4 dot alignment offset as '$2002 flag timing' we land before it |
 | Frozen OAM2 Increment | 2 | not modelled: the OAM2 address register and its overflow flag during sprite fetch (we index OAM2 by slot) |
-| Misaligned OAM2 Address | 4 | test 3: same alignment offset (measured read at 0,320 vs expected 324) |
+| Misaligned OAM2 Address | 4 | test 4: no OAM2 address register (OAM2 is indexed by slot), so disabling rendering during sprite fetch does not misalign it |
 
 ## Hardware behaviours pinned by these tests
 
 - **/IRQ from the APU reaches the CPU one cycle after the flag changes.** The frame and DMC
   flags change late in the cycle (cpu_interrupts_v2 3 and 5).
-- **The odd-frame dot skip samples rendering one dot early**, at dot 338 of the pre-render
-  line (ppu_vbl_nmi 10).
+- **$2001 rendering toggles reach the PPU 3 dots after the write** (the wiki's "approximately
+  3-4 dots"). The odd-frame skip decides from rendering as seen at dot 340. 3 is the only delay
+  that keeps ppu_vbl_nmi 10 passing, and it makes AccuracyCoin Stale Sprite Shift Regs pass.
+- **$2002 latches VBL at M2 rise but the sprite flags at M2 fall**, ~1.9 dots later, so a read
+  just before pre-render dot 1 sees VBL set and the sprite flags clear (AccuracyCoin $2002 flag
+  timing).
+- **A DMC request that arrives during OAM DMA takes a halt cycle, then a dummy cycle**, before
+  its get. So it costs OAM 2 cycles, 1 at the second-to-last put, and 3 past the end at the last
+  put (wiki "DMA"; AccuracyCoin DMC DMA + OAM DMA).
 - **DMA get cycles are odd CPU cycles** in our numbering, and the DMC and noise timers are
   clocked on APU cycles, so DMC DMA requests always land on the same parity
   (cpu_interrupts_v2 4, sprdma sync).

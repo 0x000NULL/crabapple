@@ -210,30 +210,33 @@ impl Bus {
 
     /// DMA engine (nesdev wiki "DMA"), entered from a CPU read cycle when OAM or DMC DMA is
     /// pending. The first cycle is the halt: it repeats the CPU's read of `pending_addr`, as do any
-    /// later idle cycles. DMC needs one cycle after the halt (its dummy cycle) and then reads its
-    /// byte on a get cycle. OAM alternates get (read) and put (write $2004) cycles, 256 times.
-    /// A DMC fetch during OAM DMA takes a get cycle from it; OAM then realigns.
+    /// later idle cycles. A DMC request goes halt, dummy, (alignment), then reads its byte on a get
+    /// cycle; one that arrives while OAM DMA is already running takes its halt and dummy cycles
+    /// alongside OAM's work. OAM alternates get (read) and put (write $2004) cycles, 256 times;
+    /// a DMC fetch takes a get cycle from it and OAM then realigns. So a DMC fetch costs OAM DMA 2
+    /// cycles, 1 if it halts on the second-to-last put, and 3 past the end on the last put.
     fn run_dma(&mut self, pending_addr: u16) {
         self.dma_ran = true;
         let mut oam = self.oam_dma.take().map(|p| ((p as u16) << 8, 0u16, None::<u8>));
+        // DMC progress: 0 = not halted yet, 1 = halt cycle done, 2 = dummy cycle done.
+        let mut dmc_stage = if self.apu.dmc.dma_request { 1u8 } else { 0 };
         // Halt cycle.
         self.cycle_read(pending_addr);
-        let mut dmc_dummy_done = false;
         loop {
             let dmc = self.apu.dmc.dma_request;
             if !dmc && oam.is_none() {
                 break;
             }
             let get = self.cycles & 1 == 1;
-            if dmc && dmc_dummy_done && get {
+            if dmc && dmc_stage == 2 && get {
                 let a = self.apu.dmc.addr;
                 let v = self.cycle_read(a);
                 self.apu.dmc.dma_complete(v);
-                dmc_dummy_done = false;
+                dmc_stage = 0;
                 continue;
             }
-            if dmc {
-                dmc_dummy_done = true;
+            if dmc && dmc_stage < 2 {
+                dmc_stage += 1;
             }
             match oam.as_mut() {
                 Some((base, i, latch)) => {

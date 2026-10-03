@@ -15,11 +15,6 @@ code = 2
 cause = "not modelled: during DMA the 2A03's internal APU-register decode also responds when the halted CPU address is in page $40, so DMA reads conflict with $4000-$401F"
 
 [[fail]]
-name = "DMC DMA + OAM DMA"
-code = 2
-cause = "DMC-during-OAM-DMA overlap cycle counts (same gap as nes-test-roms sprdma_and_dmc_dma)"
-
-[[fail]]
 name = "Explicit DMA Abort"
 code = 2
 cause = "DMA abort rules ($4015 disable during a pending DMC DMA) not modelled"
