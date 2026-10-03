@@ -16,9 +16,20 @@
 - M5/M6: MMC1, UxROM, CNROM, AxROM, and MMC3 with its A12 scanline counter (revisions A and B).
   The 19 milestone titles are pinned in `tests/compat.toml`, and a Zelda battery-save round trip
   is tested.
-- M7: an AccuracyCoin regression guard (126/144, every failure documented), and a large set of
-  bus-level fixes: pad /OE, the OUT latch, deferred $4015 acknowledge, the branch double poll,
-  the DMC enable delay, and SH* after DMA.
+- M7: an AccuracyCoin regression guard (now 136/144, every failure documented), and a large set
+  of bus-level fixes: pad /OE, the OUT latch, deferred $4015 acknowledge, the branch double
+  poll, SH* after DMA, $2001 rendering toggles reaching the PPU 3 dots late, $2002 sprite flags
+  sampled at M2 fall, the load-DMA schedule (3/4 cycles by parity), DMC DMA during OAM DMA
+  (halt then dummy), DMC aborts, the 2A03's internal data bus, and register decode during DMA
+  (6502 A15-A5 + DMA A4-A0).
+- Game fixes: Devil Man (154 one-screen latch), Bird Week (16 KiB PRG mirrored on fixed boards;
+  185 submappers 4-7), and Famicom Jump II confirmed hardware-accurate (it needs a reset after
+  a zeroed-WRAM power-on). The library sweep has a second pass for menus (`--rerun static`):
+  1,293 of 1,393 sets now reach a moving picture, and the remaining 70 static ones were
+  reviewed.
+- Tooling: `crabapple --record-input`, `nes-test --trace-from`, deeper play-throughs pinned
+  (SMB3 1-1 mid-level, Mega Man 2 Air Man), QUICKSTART.md, and a tag-triggered release
+  workflow (Windows, Linux, macOS x64/arm64).
 - M8: MMC2/4, MMC5 (with ExRAM and expansion audio), VRC2/4/6/7, Namco 163, FME-7/5B, the Bandai
   FCG with 24C01/24C02 EEPROM saves, and about 30 more boards (Jaleco, Taito, Irem, Sunsoft,
   Namco variants, discrete). Of the 1,393-set library, 1,042 reach a moving picture
