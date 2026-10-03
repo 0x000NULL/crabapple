@@ -8,15 +8,16 @@ results. *moving*: the picture changed. *static*: identical frames at 75% and 10
 
 | Result | ROMs |
 |---|---|
-| moving | 1042 |
-| static | 320 |
+| moving | 1293 |
+| static | 70 |
 | blank | 12 |
-| jammed | 2 |
+| jammed | 1 |
 | unsupported | 16 |
 | error | 1 |
 | timeout | 0 |
 
-Sound in the last second of the run: 1009 of 1393.
+Sound in the last second of the run: 1042 of 1393.
+250 of the moving ROMs moved only on the second pass (`--rerun static`, `tests/inputs/menus-any.toml`: menus that want A, B, Select or Down).
 
 ## Unsupported mappers
 
@@ -30,14 +31,14 @@ Sound in the last second of the run: 1009 of 1393.
 
 ## Jammed
 
-- Bird Week (Japan).zip (mapper 185) pc=C041
 - Famicom Jump II - Saikyou no 7 Nin (Japan).zip (mapper 153) pc=8003
 
 ## Blank
 
 Most of these are a black transition frame at exactly frame 1800, not a fault. Renders at
 frames 300/900/1700 (reviewed 2026-10-02) show Castelian, Darkman, Dragon Power, Gumshoe,
-Jongbou, Last Armageddon, Rush'n Attack and Tom & Jerry running. The two Nantettatte!!
+Jongbou, Last Armageddon, Rush'n Attack and Tom & Jerry running; Elysion loops its credits
+until Start opens its menu, and Perman runs its intro and title. The two Nantettatte!!
 sub-cartridge sets need the sub-cartridge. See docs/COMPAT.md for the real failures.
 
 - Castelian (USA).zip (mapper 2) 
