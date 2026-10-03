@@ -88,6 +88,7 @@ enum Item {
     Rewind,
     Zapper,
     FourScore,
+    RunAhead,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -232,6 +233,7 @@ fn option_labels(item: Item, ctx: &SettingsCtx) -> Vec<String> {
         Item::Rewind => s(&["Off", "5 s", "10 s", "30 s"]),
         Item::Zapper => s(&["Controller", "Zapper (mouse)"]),
         Item::FourScore => s(&["Off", "On"]),
+        Item::RunAhead => s(&["Off", "1 frame", "2 frames"]),
         Item::Device => {
             let mut v = vec!["Default".to_string()];
             v.extend(ctx.audio_devices.iter().cloned());
@@ -264,6 +266,7 @@ fn option_selected(item: Item, player: usize, ctx: &SettingsCtx) -> Option<usize
         Item::Rewind => [0, 5, 10, 30].iter().position(|&n| n == st.rewind_seconds),
         Item::Zapper => Some(st.zapper as usize),
         Item::FourScore => Some(st.four_score as usize),
+        Item::RunAhead => Some(st.run_ahead.min(2) as usize),
         Item::Autosave => match st.autosave_frames {
             60 => Some(0),
             300 => Some(1),
@@ -342,7 +345,7 @@ impl SettingsScreen {
             }
             1 => {
                 let mut v: Vec<Item> = (0..st.library_folders.len()).map(Item::Folder).collect();
-                v.extend([Item::AddFolder, Item::Device, Item::Audio, Item::Pacing, Item::FfLimit]);
+                v.extend([Item::AddFolder, Item::Device, Item::Audio, Item::Pacing, Item::FfLimit, Item::RunAhead]);
                 v
             }
             _ => vec![Item::Zapper, Item::FourScore, Item::Autosave, Item::OpenFolder, Item::Rewind],
@@ -467,6 +470,7 @@ impl SettingsScreen {
             Item::Rewind => st.rewind_seconds = [0, 5, 10, 30][i.min(3)],
             Item::Zapper => st.zapper = i == 1,
             Item::FourScore => st.four_score = i == 1,
+            Item::RunAhead => st.run_ahead = i.min(2) as u8,
             Item::Device => {
                 if i == 0 {
                     st.audio_device = None;
@@ -1251,6 +1255,7 @@ impl SettingsScreen {
         y = self.option_item(cv, ctx, Item::Pacing, 4, "Pacing", "Audio-clocked keeps sound and picture in step; wall clock ignores the sound buffer.", r, y, 1);
         let ff_desc = format!("Normally the sound sets the pace. Holding {} runs up to this speed.", key_name(ctx.hotkeys.fast_forward));
         y = self.option_item(cv, ctx, Item::FfLimit, 5, "Fast-forward limit", &ff_desc, r, y, 1);
+        y = self.option_item(cv, ctx, Item::RunAhead, 6, "Run-ahead", "Shows the game a frame or two ahead, so it answers your buttons sooner. Costs CPU; VRC7 music may click.", r, y, 1);
         y + 12.0
     }
 

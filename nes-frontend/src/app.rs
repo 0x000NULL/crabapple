@@ -102,6 +102,11 @@ pub struct Session {
     /// `--record-input`, and the two ports' buttons for the next frame.
     pub recorder: Option<crate::record::Recorder>,
     last_masks: [u8; 2],
+    /// The live input (pads, Four Score pads, Zapper), re-applied after every state load.
+    input: (u16, u16),
+    zapper: Option<nes_core::Zapper>,
+    /// Frames run ahead of the real one and shown in its place (Settings › Run-ahead, 0-2).
+    pub run_ahead: u8,
 }
 
 impl Session {
@@ -169,6 +174,9 @@ impl Session {
             four_score: false,
             recorder: None,
             last_masks: [0; 2],
+            input: (0, 0),
+            zapper: None,
+            run_ahead: 0,
         })
     }
 
@@ -208,7 +216,34 @@ impl Session {
         if self.frames.is_multiple_of(self.autosave_frames.max(1)) {
             self.flush_save();
         }
+        self.run_ahead_frames();
         self.fps.tick();
+    }
+
+    /// Run-ahead: from the real frame just played, run `run_ahead` more with the same input,
+    /// keep their picture and throw away their sound, then load the real frame back. The
+    /// game reacts to a press `run_ahead` frames sooner on screen; recording, rewind and
+    /// saves only ever see real frames. `load_state` keeps the live frame buffer.
+    fn run_ahead_frames(&mut self) {
+        if self.run_ahead == 0 || self.fast || self.jammed {
+            return;
+        }
+        let real = self.nes.save_state();
+        for _ in 0..self.run_ahead {
+            self.nes.run_frame();
+        }
+        self.nes.drain_audio(&mut self.samples);
+        self.samples.clear();
+        if self.nes.load_state(&real).is_ok() {
+            self.reapply_input();
+        }
+    }
+
+    /// A state load brings back the input of the moment it was saved: put the live one back.
+    fn reapply_input(&mut self) {
+        let (mask, extra) = self.input;
+        self.set_buttons(mask, extra);
+        self.nes.set_zapper(self.zapper);
     }
 
     pub fn flush_save(&mut self) {
@@ -263,7 +298,7 @@ impl Session {
         }
         self.rewinding = true;
         self.jammed = false;
-        self.nes.set_four_score(self.four_score);
+        self.reapply_input();
         self.nes.run_frame();
         self.nes.drain_audio(&mut self.samples);
         self.samples.clear();
@@ -283,6 +318,7 @@ impl Session {
         self.nes.set_buttons(0, Buttons(mask as u8));
         self.nes.set_buttons(1, Buttons((mask >> 8) as u8));
         self.last_masks = [mask as u8, (mask >> 8) as u8];
+        self.input = (mask, extra);
         self.nes.set_buttons(2, Buttons(extra as u8));
         self.nes.set_buttons(3, Buttons((extra >> 8) as u8));
         // a state load brings back whatever was plugged in when it was saved
@@ -291,6 +327,7 @@ impl Session {
 
     /// Plug the Zapper into port 2 (`None`: player 2's pad).
     pub fn set_zapper(&mut self, z: Option<nes_core::Zapper>) {
+        self.zapper = z;
         self.nes.set_zapper(z);
     }
 
@@ -575,6 +612,7 @@ impl App {
         let mut s = Session::new(rom, self.settings.audio, self.settings.audio_device.as_deref(), self.settings.volume)?;
         s.autosave_frames = self.settings.autosave_frames;
         s.four_score = self.settings.four_score;
+        s.run_ahead = self.settings.run_ahead;
         if let Some(p) = self.opts.record_input.take() {
             if s.nes.save_data().is_some_and(|d| d.iter().any(|&b| b != 0)) {
                 eprintln!("record-input: this game has a battery save; the harness replays from blank RAM");
@@ -637,6 +675,7 @@ impl App {
         if let Some(s) = self.session.as_mut() {
             s.autosave_frames = self.settings.autosave_frames;
             s.four_score = self.settings.four_score;
+            s.run_ahead = self.settings.run_ahead;
             s.set_rewind_seconds(self.settings.rewind_seconds);
             let gain = crate::audio::volume_gain(self.settings.volume);
             match self.settings.audio {
@@ -1232,6 +1271,65 @@ mod tests {
         let mut fresh = Session::new(&rom, AudioMode::Off, None, 10).unwrap();
         assert!(fresh.load_start_slot(4));
         assert_eq!(fresh.nes.bus.ppu.frame, frame, "booted from slot 4");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// NROM that writes its NMI count into the backdrop colour, so every frame looks different.
+    fn counting_rom() -> Vec<u8> {
+        let mut rom = vec![0u8; 16 + 0x4000 + 0x2000];
+        rom[0..4].copy_from_slice(b"NES\x1A");
+        rom[4] = 1;
+        rom[5] = 1;
+        #[rustfmt::skip]
+        let code: &[u8] = &[
+            0xA9, 0x80, 0x8D, 0x00, 0x20, // LDA #$80; STA $2000 (NMI on)
+            0x4C, 0x05, 0x80,             // loop: JMP loop
+            // NMI ($8008): INC $00; $3F00 = $00 & $3F; scroll 0; background on
+            0xE6, 0x00,
+            0xA9, 0x3F, 0x8D, 0x06, 0x20, 0xA9, 0x00, 0x8D, 0x06, 0x20,
+            0xA5, 0x00, 0x29, 0x3F, 0x8D, 0x07, 0x20,
+            0xA9, 0x00, 0x8D, 0x06, 0x20, 0x8D, 0x06, 0x20, 0x8D, 0x05, 0x20, 0x8D, 0x05, 0x20,
+            0xA9, 0x08, 0x8D, 0x01, 0x20,
+            0x40,                         // RTI
+        ];
+        let prg = &mut rom[16..16 + 0x4000];
+        prg[..code.len()].copy_from_slice(code);
+        prg[0x3FFA..0x3FFC].copy_from_slice(&[0x08, 0x80]);
+        prg[0x3FFC..0x3FFE].copy_from_slice(&[0x00, 0x80]);
+        prg[0x3FFE..0x4000].copy_from_slice(&[0x00, 0x80]);
+        rom
+    }
+
+    #[test]
+    fn run_ahead_shows_a_later_frame_and_keeps_the_real_one() {
+        let dir = std::env::temp_dir().join(format!("crabapple-runahead-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let rom = dir.join("Count (USA).nes");
+        std::fs::write(&rom, counting_rom()).unwrap();
+        let mut plain = Session::new(&rom, AudioMode::Off, None, 10).unwrap();
+        let mut frames = Vec::new();
+        for _ in 0..12 {
+            plain.set_buttons(0x0081, 0);
+            plain.step();
+            frames.push(plain.nes.framebuffer().to_vec());
+        }
+        assert_ne!(frames[9], frames[10], "the test ROM changes every frame");
+        for n in 1..=2u8 {
+            let mut ahead = Session::new(&rom, AudioMode::Off, None, 10).unwrap();
+            ahead.run_ahead = n;
+            let mut replay = Session::new(&rom, AudioMode::Off, None, 10).unwrap();
+            for _ in 0..8 {
+                ahead.set_buttons(0x0081, 0);
+                ahead.step();
+                replay.set_buttons(0x0081, 0);
+                replay.step();
+            }
+            assert_eq!(ahead.nes.save_state(), replay.nes.save_state(), "run-ahead {n}: the real machine is untouched");
+            assert_eq!(ahead.frames, 8);
+            assert_eq!(ahead.nes.framebuffer(), &frames[7 + n as usize][..], "run-ahead {n}: the picture is {n} frames on");
+            assert_eq!(ahead.nes.bus.pads.buttons[0].0, 0x81, "the live input is back after the load");
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 

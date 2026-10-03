@@ -240,6 +240,8 @@ pub struct Settings {
     pub four_score: bool,
     /// Seconds of play kept for rewinding (0 = off).
     pub rewind_seconds: u32,
+    /// Frames of run-ahead (0 = off, at most 2).
+    pub run_ahead: u8,
     /// Remembered window size.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub window: Option<(u32, u32)>,
@@ -273,6 +275,7 @@ impl Default for Settings {
             zapper: false,
             four_score: false,
             rewind_seconds: 10,
+            run_ahead: 0,
             window: None,
             extra: Hidden::default(),
             cli: Hidden::default(),
@@ -281,7 +284,7 @@ impl Default for Settings {
 }
 
 /// Every key this version writes.
-const KNOWN_KEYS: [&str; 20] = [
+const KNOWN_KEYS: [&str; 21] = [
     "picture",
     "filter",
     "crop_overscan",
@@ -301,6 +304,7 @@ const KNOWN_KEYS: [&str; 20] = [
     "zapper",
     "four_score",
     "rewind_seconds",
+    "run_ahead",
     "window",
 ];
 
@@ -342,10 +346,12 @@ impl Settings {
         field!(zapper);
         field!(four_score);
         field!(rewind_seconds);
+        field!(run_ahead);
         field!(window);
         s.volume = s.volume.min(10);
         s.autosave_frames = s.autosave_frames.max(1);
         s.rewind_seconds = s.rewind_seconds.min(60);
+        s.run_ahead = s.run_ahead.min(2);
         // fill gaps (a hand-written file may name only some buttons)
         s.keymap = KeyBindings::from_keymap(&s.to_keymap());
         s.keymap_p2 = KeyBindings::from_keymap(&s.to_keymap_p2());

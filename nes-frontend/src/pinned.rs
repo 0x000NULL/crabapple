@@ -35,12 +35,12 @@ const PINS: &[(&str, u64)] = &[
     ("overlay-thumb", 0x1CC93BDF2F496946),
     ("overlay-toast", 0xCC07F731C3DF6660),
     ("settings-960-controls", 0x232496D9D5F1C2A2),
-    ("settings-960-system", 0xAF58A37F10039CAF),
+    ("settings-960-system", 0x217F224074088E93),
     ("settings-controls", 0xD91932510E12F177),
     ("settings-controls-p2", 0x1668D4FD2054FE12),
     ("settings-rebind", 0x94AD5BC1EDE993E6),
     ("settings-saves", 0x7399C4CD832A0103),
-    ("settings-system", 0x81A9804D7927034F),
+    ("settings-system", 0xFF9CA3D0850238D2),
     ("slot-file", 0x58BFE7C4FF3C3E23),
     ("states", 0xDC8021C5E2972048),
     ("states-960", 0x7AF52BC8EDED93D9),
@@ -239,6 +239,7 @@ pacing = "audio_clocked"
 picture = "largest"
 pixel_aspect = "square"
 rewind_seconds = 10
+run_ahead = 0
 volume = 10
 window = [
     1280,
