@@ -64,6 +64,12 @@ pub struct Ppu {
     /// $2002 was read one dot before VBL would set: don't set it this frame.
     suppress_vbl: bool,
     skip_latch: bool,
+    /// Dots since power-on, mod 3, at the start of this frame: where the colour subcarrier
+    /// (8 phases of 12 per dot) stands, for an NTSC composite filter. Not saved (cosmetic).
+    #[cfg_attr(feature = "savestate", serde(skip))]
+    phase3: u8,
+    #[cfg_attr(feature = "savestate", serde(skip))]
+    short_frame: bool,
 
     // Background pipeline.
     nt_latch: u8,
@@ -143,6 +149,8 @@ impl Ppu {
             region,
             suppress_vbl: false,
             skip_latch: false,
+            phase3: 0,
+            short_frame: false,
             nt_latch: 0,
             at_latch: 0,
             bg_lo: 0,
@@ -497,6 +505,7 @@ impl Ppu {
         // rendering is on is sampled one dot early (ppu_vbl_nmi 10-even_odd_timing).
         if pre && self.dot == 340 && self.odd && self.skip_latch && self.region == Region::Ntsc {
             self.dot = 341;
+            self.short_frame = true;
         }
         if self.dot > 340 {
             self.dot = 0;
@@ -505,9 +514,18 @@ impl Ppu {
                 self.scanline = 0;
                 self.frame += 1;
                 self.odd = !self.odd;
+                let dots = (self.pre_line as u32 + 1) * 341 - self.short_frame as u32;
+                self.phase3 = ((self.phase3 as u32 + dots) % 3) as u8;
+                self.short_frame = false;
                 self.decay_tick();
             }
         }
+    }
+
+    /// Dots since power-on mod 3 at the start of the current frame (the subcarrier phase of
+    /// the picture `fb` holds once the frame is done: 8 phases of 12 per dot).
+    pub fn video_phase(&self) -> u8 {
+        self.phase3
     }
 
     fn bg_fetch(&mut self, mapper: &mut dyn Mapper, dot: u32) {

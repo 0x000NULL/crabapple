@@ -71,6 +71,33 @@ pub fn window_to_nes(m: (f32, f32), origin: (i32, i32), size: (u32, u32), scale:
     Some((x, y))
 }
 
+/// Upscale of an RGB picture `src_w` wide and 240 high (the NTSC filter's output) onto the same
+/// rectangle `scale_into_at` fills: lines repeat `scale` times, columns are resampled nearest to
+/// the picture's width.
+pub fn scale_rgb_into_at(src: &[u32], src_w: usize, scale: usize, shape: Shape, out: &mut [u32], out_w: usize, x: i32, y: i32) {
+    let pw = Shape::width_at(shape.aspect_8_7, scale as u32) as usize;
+    let out_h = out.len() / out_w.max(1);
+    let cols: Vec<(usize, usize)> = (0..pw)
+        .filter_map(|dx| {
+            let ox = x + dx as i32;
+            (ox >= 0 && (ox as usize) < out_w).then(|| (ox as usize, dx * src_w / pw))
+        })
+        .collect();
+    for (ry, line) in shape.rows().enumerate() {
+        let srow = &src[line * src_w..(line + 1) * src_w];
+        for dy in 0..scale {
+            let oy = y + (ry * scale + dy) as i32;
+            if oy < 0 || oy as usize >= out_h {
+                continue;
+            }
+            let row0 = oy as usize * out_w;
+            for &(ox, sx) in &cols {
+                out[row0 + ox] = srow[sx];
+            }
+        }
+    }
+}
+
 /// Nearest-neighbour upscale of a 256x240 frame into `out` (`out_w` wide), with the picture's
 /// top-left at (x, y): rows `shape.rows()` at `scale`, columns at `scale` (or stretched to 8:7).
 /// Rows and columns that fall outside `out` are skipped.
@@ -121,6 +148,8 @@ pub enum Filter {
     Scanlines,
     /// Averages with the previous presented picture: softens the 30 Hz flicker of sprites.
     FrameBlend,
+    /// Decodes a simulated composite signal (`ntsc`): colour bleed, fringes, dot crawl.
+    Ntsc,
 }
 
 /// Scanlines: darken every `scale`-th row of the `fw` x `fh` picture at (x, y).
@@ -196,6 +225,9 @@ pub struct Video {
     /// Players 3 and 4 (third and fourth gamepads, for a Four Score): low and high byte.
     pub extra_mask: u16,
     crosshair: bool,
+    ntsc: crate::ntsc::Ntsc,
+    /// Subcarrier phase of the frame about to be presented (`Nes::video_phase`).
+    pub video_phase: u8,
 }
 
 impl Video {
@@ -219,6 +251,8 @@ impl Video {
             picture: None,
             extra_mask: 0,
             crosshair: false,
+            ntsc: crate::ntsc::Ntsc::new(),
+            video_phase: 0,
         })
     }
 
@@ -250,9 +284,14 @@ impl Video {
         let (x, y) = ((w as i32 - pw as i32) / 2, (h as i32 - ph as i32) / 2);
         self.buf.fill(pack(bg));
         self.picture = Some(((x, y), (pw, ph), scale));
-        scale_into_at(fb, crate::pixels::lut(), scale as usize, self.shape, &mut self.buf, w, x, y);
+        if self.filter == Filter::Ntsc && crate::ntsc::all_game(fb) {
+            let src = self.ntsc.render(fb, self.video_phase);
+            scale_rgb_into_at(src, crate::ntsc::OUT_W, scale as usize, self.shape, &mut self.buf, w, x, y);
+        } else {
+            scale_into_at(fb, crate::pixels::lut(), scale as usize, self.shape, &mut self.buf, w, x, y);
+        }
         match self.filter {
-            Filter::None => {}
+            Filter::None | Filter::Ntsc => {}
             Filter::Scanlines => scanlines(&mut self.buf, w, x, y, scale as usize, pw as usize, ph as usize),
             Filter::FrameBlend => frame_blend(&mut self.buf, &mut self.prev),
         }

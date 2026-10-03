@@ -34,11 +34,11 @@ const PINS: &[(&str, u64)] = &[
     ("overlay-save", 0xC26DD45E63D4D8CA),
     ("overlay-thumb", 0x1CC93BDF2F496946),
     ("overlay-toast", 0xCC07F731C3DF6660),
-    ("settings-960-controls", 0x6CDA748433611C35),
+    ("settings-960-controls", 0x232496D9D5F1C2A2),
     ("settings-960-system", 0xAF58A37F10039CAF),
-    ("settings-controls", 0xED57F71F96DE8D59),
-    ("settings-controls-p2", 0xB36E6511D9DE0C7E),
-    ("settings-rebind", 0x5072E33A1EFB6217),
+    ("settings-controls", 0xD91932510E12F177),
+    ("settings-controls-p2", 0x1668D4FD2054FE12),
+    ("settings-rebind", 0x94AD5BC1EDE993E6),
     ("settings-saves", 0x7399C4CD832A0103),
     ("settings-system", 0x81A9804D7927034F),
     ("slot-file", 0x71753FE3939A241A),
@@ -49,6 +49,8 @@ const PINS: &[(&str, u64)] = &[
     ("window-crop-8-7", 0xF2E8F003181A8047),
     ("window-frame-blend", 0x258C9B88C5240AFD),
     ("window-lut", 0xA8F68DBD8AC709F6),
+    ("window-ntsc", 0x7BD090606CA52363),
+    ("window-ntsc-crop-8-7", 0xC7E1103AE8E1EF90),
     ("window-scale3", 0x10E0CDC7E474FCCE),
     ("window-scanlines", 0xED2CAA8D317E7F77),
 ];
@@ -173,6 +175,12 @@ fn pinned_window_blits() {
     let (pw, ph) = shape.size_at(3);
     scale_into_at(&fb, lut, 3, shape, &mut out, w, (w as i32 - pw as i32) / 2, (h as i32 - ph as i32) / 2);
     check("window-crop-8-7", u32_hash(&out));
+    let mut n = crate::ntsc::Ntsc::new();
+    let src = n.render(&fb, 2).to_vec();
+    check("window-ntsc", u32_hash(&src));
+    let mut out = vec![0x141414u32; w * h];
+    crate::window::scale_rgb_into_at(&src, crate::ntsc::OUT_W, 3, shape, &mut out, w, (w as i32 - pw as i32) / 2, (h as i32 - ph as i32) / 2);
+    check("window-ntsc-crop-8-7", u32_hash(&out));
 }
 
 #[test]

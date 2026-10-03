@@ -90,6 +90,11 @@ impl Nes {
         &self.bus.ppu.fb
     }
 
+    /// Colour-subcarrier phase of the finished frame (`Ppu::video_phase`), for NTSC filters.
+    pub fn video_phase(&self) -> u8 {
+        self.bus.ppu.video_phase()
+    }
+
     /// Pad `port` 0-3 (3 and 4 are read only through a Four Score).
     pub fn set_buttons(&mut self, port: usize, b: Buttons) {
         self.bus.pads.buttons[port & 3] = b;

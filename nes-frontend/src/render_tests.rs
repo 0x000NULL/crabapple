@@ -86,3 +86,30 @@ fn render_paused_overlay() {
     Overlay::new(&mut fb).toast("SAVED TO SLOT 2");
     write_frame_png("02-toast.png", &fb, 4);
 }
+
+/// The NTSC filter next to the plain picture, both at 3x 8:7 (`NES_ROM`, or the test pattern).
+#[test]
+#[ignore]
+fn render_ntsc_filter() {
+    use crate::window::{scale_into_at, scale_rgb_into_at, Shape};
+    let nes = sample_machine(200);
+    let fb = nes.framebuffer();
+    let shape = Shape { crop: false, aspect_8_7: true };
+    let (pw, ph) = shape.size_at(3);
+    let (w, h) = (pw as usize * 2 + 16, ph as usize);
+    let mut out = vec![0x141414u32; w * h];
+    scale_into_at(fb, crate::pixels::lut(), 3, shape, &mut out, w, 0, 0);
+    let mut n = crate::ntsc::Ntsc::new();
+    let t = Instant::now();
+    let src = n.render(fb, nes.video_phase()).to_vec();
+    println!("ntsc decode: {:.2} ms", t.elapsed().as_secs_f64() * 1000.0);
+    scale_rgb_into_at(&src, crate::ntsc::OUT_W, 3, shape, &mut out, w, pw as i32 + 16, 0);
+    let rgb: Vec<u8> = out.iter().flat_map(|&p| [(p >> 16) as u8, (p >> 8) as u8, p as u8]).collect();
+    let path = out_dir().join("ntsc-filter.png");
+    let file = std::fs::File::create(&path).unwrap();
+    let mut enc = png::Encoder::new(std::io::BufWriter::new(file), w as u32, h as u32);
+    enc.set_color(png::ColorType::Rgb);
+    enc.set_depth(png::BitDepth::Eight);
+    enc.write_header().unwrap().write_image_data(&rgb).unwrap();
+    println!("wrote {}", path.display());
+}

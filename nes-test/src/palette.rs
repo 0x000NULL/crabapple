@@ -17,31 +17,51 @@ fn in_phase(color: u32, phase: u32) -> bool {
     (color + phase) % 12 < 6
 }
 
-/// RGB for palette index `idx` (0..64) with emphasis bits `emph` (PPUMASK bits 5-7 as 0..8).
-pub fn color(idx: u8, emph: u8) -> [u8; 3] {
+/// The composite level (0 = black, 1 = white) of palette index `idx` with emphasis `emph` at
+/// subcarrier phase `p` (0..12). An NTSC filter strings these together, 8 phases per dot.
+pub fn signal(idx: u8, emph: u8, p: u32) -> f64 {
     let hue = (idx & 0x0F) as u32;
     let luma = ((idx >> 4) & 3) as usize;
     let (lo, hi) = if hue >= 0x0E { (LOW[1], LOW[1]) } else { (LOW[luma], HIGH[luma]) };
+    let mut s = match hue {
+        0x00 => hi,
+        0x0D..=0x0F => lo,
+        _ => {
+            if in_phase(hue, p) {
+                hi
+            } else {
+                lo
+            }
+        }
+    };
+    let attenuate = hue < 0x0E
+        && ((emph & 1 != 0 && in_phase(0x0, p)) || (emph & 2 != 0 && in_phase(0x4, p)) || (emph & 4 != 0 && in_phase(0x8, p)));
+    if attenuate {
+        s *= ATTENUATION;
+    }
+    (s - BLACK) / (WHITE - BLACK)
+}
+
+/// The demodulation angle of subcarrier phase `p`: I is the signal times its cosine, Q times
+/// its sine.
+pub fn angle(p: u32) -> f64 {
+    std::f64::consts::PI * (p as f64 + HUE_SHIFT) / 6.0
+}
+
+/// YIQ -> RGB (FCC matrix), each channel clamped to 0..1.
+pub fn yiq_to_rgb(y: f64, i: f64, q: f64) -> [f64; 3] {
+    let r = y + 0.946_882 * i + 0.623_557 * q;
+    let g = y - 0.274_788 * i - 0.635_691 * q;
+    let b = y - 1.108_545 * i + 1.709_007 * q;
+    [r, g, b].map(|x| x.clamp(0.0, 1.0))
+}
+
+/// RGB for palette index `idx` (0..64) with emphasis bits `emph` (PPUMASK bits 5-7 as 0..8).
+pub fn color(idx: u8, emph: u8) -> [u8; 3] {
     let (mut y, mut i, mut q) = (0.0f64, 0.0f64, 0.0f64);
     for p in 0..12u32 {
-        let mut s = match hue {
-            0x00 => hi,
-            0x0D..=0x0F => lo,
-            _ => {
-                if in_phase(hue, p) {
-                    hi
-                } else {
-                    lo
-                }
-            }
-        };
-        let attenuate = hue < 0x0E
-            && ((emph & 1 != 0 && in_phase(0x0, p)) || (emph & 2 != 0 && in_phase(0x4, p)) || (emph & 4 != 0 && in_phase(0x8, p)));
-        if attenuate {
-            s *= ATTENUATION;
-        }
-        let v = (s - BLACK) / (WHITE - BLACK);
-        let a = std::f64::consts::PI * (p as f64 + HUE_SHIFT) / 6.0;
+        let v = signal(idx, emph, p);
+        let a = angle(p);
         y += v;
         i += v * a.cos();
         q += v * a.sin();
@@ -49,11 +69,7 @@ pub fn color(idx: u8, emph: u8) -> [u8; 3] {
     y /= 12.0;
     i /= 12.0;
     q /= 12.0;
-    let r = y + 0.946_882 * i + 0.623_557 * q;
-    let g = y - 0.274_788 * i - 0.635_691 * q;
-    let b = y - 1.108_545 * i + 1.709_007 * q;
-    let c = |x: f64| (x.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
-    [c(r), c(g), c(b)]
+    yiq_to_rgb(y, i, q).map(|x| (x * 255.0 + 0.5) as u8)
 }
 
 /// The full 512-entry table indexed by the core's pixel format (index | emphasis << 6), NTSC.

@@ -222,7 +222,7 @@ fn option_labels(item: Item, ctx: &SettingsCtx) -> Vec<String> {
     match item {
         Item::Player => s(&["Player 1", "Player 2"]),
         Item::Picture => s(&["1×", "2×", "3×", "4×", "Largest that fits"]),
-        Item::Filter => s(&["None", "Scanlines", "Frame blend"]),
+        Item::Filter => s(&["None", "Scanlines", "Frame blend", "NTSC TV"]),
         Item::Overscan => s(&["All 240 lines", "Hide 8 top and bottom"]),
         Item::Aspect => s(&["Square", "8:7 like a TV"]),
         Item::FfLimit => s(&["2×", "4×", "No limit"]),
@@ -457,7 +457,7 @@ impl SettingsScreen {
                 self.flash.clear();
             }
             Item::Picture => st.picture = if i < 4 { PictureSize::Fixed(i as u32 + 1) } else { PictureSize::Largest },
-            Item::Filter => st.filter = [Filter::None, Filter::Scanlines, Filter::FrameBlend][i.min(2)],
+            Item::Filter => st.filter = [Filter::None, Filter::Scanlines, Filter::FrameBlend, Filter::Ntsc][i.min(3)],
             Item::Overscan => st.crop_overscan = i == 1,
             Item::Aspect => st.pixel_aspect = [PixelAspect::Square, PixelAspect::Ntsc][i.min(1)],
             Item::FfLimit => st.ff_limit = [FfLimit::X2, FfLimit::X4, FfLimit::Unlimited][i.min(2)],
@@ -1129,7 +1129,7 @@ impl SettingsScreen {
         let mut y = r.y + 24.0 - self.scroll[1];
         y += page_title(cv, x, y, "Screen & sound") - 4.0;
         y = self.option_item(cv, ctx, Item::Picture, 1, "Picture size", "The screen is 256 × 240 dots. Whole-number sizes keep every dot square.", r, y, 1);
-        y = self.option_item(cv, ctx, Item::Filter, 2, "Picture filter", "Scanlines darken the gaps between lines; frame blend softens flicker.", r, y, 1);
+        y = self.option_item(cv, ctx, Item::Filter, 2, "Picture filter", "Scanlines darken the gaps between lines; frame blend softens flicker; NTSC TV decodes the composite signal, colour bleed and all.", r, y, 1);
         y = self.option_item(cv, ctx, Item::Overscan, 3, "Overscan", "A TV hid 8 lines at the top and bottom, where games often leave clutter.", r, y, 1);
         y = self.option_item(cv, ctx, Item::Aspect, 4, "Pixel shape", "NTSC TVs drew dots 8:7 wide. Columns repeat whole; nothing is smoothed.", r, y, 1);
 
@@ -1542,6 +1542,8 @@ mod tests {
         assert_eq!(ctx.settings.filter, Filter::Scanlines);
         scr.update(&act(Action::Confirm), &mut ctx);
         assert_eq!(ctx.settings.filter, Filter::FrameBlend);
+        scr.update(&act(Action::Confirm), &mut ctx);
+        assert_eq!(ctx.settings.filter, Filter::Ntsc);
         scr.update(&act(Action::Confirm), &mut ctx);
         assert_eq!(ctx.settings.filter, Filter::None, "Confirm wraps");
 

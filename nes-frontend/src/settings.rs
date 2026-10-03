@@ -67,6 +67,7 @@ pub enum Filter {
     None,
     Scanlines,
     FrameBlend,
+    Ntsc,
 }
 
 /// Shape of a dot.

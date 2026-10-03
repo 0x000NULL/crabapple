@@ -24,6 +24,7 @@ mod config;
 mod debug_ui;
 mod glue;
 mod input;
+mod ntsc;
 mod overlay;
 mod pinned;
 mod pixels;

@@ -567,6 +567,7 @@ impl App {
             crate::settings::Filter::None => Filter::None,
             crate::settings::Filter::Scanlines => Filter::Scanlines,
             crate::settings::Filter::FrameBlend => Filter::FrameBlend,
+            crate::settings::Filter::Ntsc => Filter::Ntsc,
         };
         video.shape = self.settings.shape();
     }
@@ -1017,6 +1018,7 @@ impl App {
                 let Some(s) = self.session.as_mut() else { return Ok(()) };
                 let now = Instant::now();
                 if !s.fast || s.last_present.elapsed() >= FAST_FORWARD_PRESENT {
+                    video.video_phase = s.nes.video_phase();
                     let fb = s.frame_to_present(now);
                     video.present_game(fb, scale, NIGHT.bg)?;
                     s.last_present = Instant::now();
