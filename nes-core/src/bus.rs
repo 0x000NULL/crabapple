@@ -26,6 +26,9 @@ pub struct Bus {
     pub pads: Controllers,
     /// The CPU data bus's last value (what unmapped reads return).
     pub open_bus: u8,
+    /// The 2A03's internal data bus: updated by every CPU read and write, but not by the DMA
+    /// units' reads; a $4015 read updates only this one (AccuracyCoin "Internal Data Bus").
+    pub internal_bus: u8,
     /// CPU cycles since power-on.
     pub cycles: u64,
     pub master: u64,
@@ -49,6 +52,7 @@ pub struct Bus {
 pub(crate) struct BusRegs {
     ram: Vec<u8>,
     open_bus: u8,
+    internal_bus: u8,
     cycles: u64,
     master: u64,
     ppu_master: u64,
@@ -64,6 +68,7 @@ impl Bus {
         BusRegs {
             ram: self.ram.to_vec(),
             open_bus: self.open_bus,
+            internal_bus: self.internal_bus,
             cycles: self.cycles,
             master: self.master,
             ppu_master: self.ppu_master,
@@ -78,6 +83,7 @@ impl Bus {
     pub(crate) fn set_regs(&mut self, r: BusRegs) {
         self.ram.copy_from_slice(&r.ram[..0x800]);
         self.open_bus = r.open_bus;
+        self.internal_bus = r.internal_bus;
         self.cycles = r.cycles;
         self.master = r.master;
         self.ppu_master = r.ppu_master;
@@ -96,6 +102,7 @@ impl Bus {
             mapper,
             pads: Controllers::default(),
             open_bus: 0,
+            internal_bus: 0,
             cycles: 0,
             master: 0,
             ppu_master: 0,
@@ -149,8 +156,18 @@ impl Bus {
         self.cycles += 1;
     }
 
-    /// One read cycle without the DMA check.
+    /// One CPU read cycle without the DMA check (it also runs the halt cycles that repeat the
+    /// CPU's read).
     fn cycle_read(&mut self, addr: u16) -> u8 {
+        self.begin_cycle(true);
+        let v = self.read_raw(addr);
+        self.internal_bus = v;
+        self.end_cycle(true);
+        v
+    }
+
+    /// A DMA unit's read: it drives the external data bus only.
+    fn dma_read(&mut self, addr: u16) -> u8 {
         self.begin_cycle(true);
         let v = self.read_raw(addr);
         self.end_cycle(true);
@@ -159,6 +176,7 @@ impl Bus {
 
     fn cycle_write(&mut self, addr: u16, v: u8) {
         self.begin_cycle(false);
+        self.internal_bus = v;
         self.write_raw(addr, v);
         self.end_cycle(false);
     }
@@ -169,9 +187,9 @@ impl Bus {
             0x2000..=0x3FFF => self.ppu.read_reg(addr, self.mapper.as_mut()),
             0x4015 => {
                 // $4015 is internal to the 2A03: it does not drive the external data bus, so bit 5
-                // reads as open bus and the bus value is not updated.
+                // is the internal bus's and the external bus value is not updated.
                 let s = self.apu.read_status();
-                return s | (self.open_bus & 0x20);
+                return s | (self.internal_bus & 0x20);
             }
             0x4017 if self.pads.zapper.is_some() => {
                 let z = self.pads.zapper.unwrap();
@@ -230,7 +248,7 @@ impl Bus {
             let get = self.cycles & 1 == 1;
             if dmc && dmc_stage == 2 && get {
                 let a = self.apu.dmc.addr;
-                let v = self.cycle_read(a);
+                let v = self.dma_read(a);
                 self.apu.dmc.clock = self.cycles;
                 self.apu.dmc.dma_complete(v);
                 dmc_stage = 0;
@@ -242,7 +260,7 @@ impl Bus {
             match oam.as_mut() {
                 Some((base, i, latch)) => {
                     if get {
-                        let v = self.cycle_read(*base | *i);
+                        let v = self.dma_read(*base | *i);
                         *latch = Some(v);
                     } else if let Some(v) = latch.take() {
                         self.cycle_write(0x2004, v);

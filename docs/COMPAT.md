@@ -6,7 +6,7 @@ reports only on screen: the frame was reviewed and its hash pinned.
 
 **Summary (2026-10-02):**
 - Every CPU, PPU, APU, reset and MMC3 test ROM passes. sprdma_and_dmc_dma only prints a clock table (no reference), so it isn't scored.
-- AccuracyCoin 132/144.
+- AccuracyCoin 133/144.
 - PAL APU 10/10.
 - The 19 milestone titles boot to gameplay.
 - Library sweep: 1,042 / 1,393 moving (`docs/library-compat.md`).
@@ -103,7 +103,7 @@ No commercial ROMs are present, so none of these boards has been checked against
 
 ## AccuracyCoin
 
-**132 / 144** (the five DRAW entries print power-on state and aren't counted). Guarded by
+**133 / 144** (the five DRAW entries print power-on state and aren't counted). Guarded by
 `nes-test/tests/accuracycoin.rs` against `tests/accuracycoin.toml`. `scripts/accuracycoin.py` prints
 the table, and `scripts/accuracycoin_one.py "<name>"` runs one test through the menu.
 
@@ -112,7 +112,6 @@ the table, and `scripts/accuracycoin_one.py "<name>"` runs one test through the 
 | DMC DMA Bus Conflicts | 2 | not modelled: during DMA the 2A03's internal APU-register decode also responds when the halted CPU address is in page $40, so DMA reads conflict with $4000-$401F |
 | APU Register Activation | 4 | not modelled: same internal APU-register decode during DMA as 'DMC DMA Bus Conflicts' |
 | Controller Clocking | 7 | test 7 needs the DMA bus-conflict model: a DMC read conflicting with $4016 counts as a consecutive read |
-| Internal Data Bus | 2 | not modelled: the 2A03's internal data bus (APU registers) is separate from the external bus; we have one open-bus latch |
 | OAM Corruption | 2 | not modelled: disabling rendering mid-scanline corrupts OAM |
 | $2004 Stress Test | 2 | OAM buffer modelled per dot for clear/eval/fetch, but not the overflow-state reads of OAM2 or the exact read/write sub-dot phases |
 | $2007 Stress Test | 2 | not modelled: what a $2007 read during rendering loads into the read buffer (the address bus is shared with the fetch in flight) |
@@ -143,6 +142,9 @@ the table, and `scripts/accuracycoin_one.py "<name>"` runs one test through the 
   aborts (none if that cycle is a write). Stops are explicit ($4015 D4 = 0, which lands after the
   write cycle's DMC tick, so a reload scheduled on that tick still runs) or implicit (a 1-byte
   sample ending). Wiki "DMA"; AccuracyCoin Explicit and Implicit DMA Abort.
+- **The 2A03 has an internal data bus apart from the external one.** CPU reads and writes update
+  both; the DMA units' reads update only the external bus; a $4015 read updates only the
+  internal bus and its bit 5 comes from it (AccuracyCoin Internal Data Bus).
 - **DMA get cycles are odd CPU cycles** in our numbering, and the DMC and noise timers are
   clocked on APU cycles, so DMC DMA requests always land on the same parity
   (cpu_interrupts_v2 4, sprdma sync).

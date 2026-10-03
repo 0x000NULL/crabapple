@@ -20,11 +20,6 @@ code = 7
 cause = "test 7 needs the DMA bus-conflict model: a DMC read conflicting with $4016 counts as a consecutive read"
 
 [[fail]]
-name = "Internal Data Bus"
-code = 2
-cause = "not modelled: the 2A03's internal data bus (APU registers) is separate from the external bus; we have one open-bus latch"
-
-[[fail]]
 name = "OAM Corruption"
 code = 2
 cause = "not modelled: disabling rendering mid-scanline corrupts OAM"
