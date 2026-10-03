@@ -166,10 +166,35 @@ impl Bus {
         v
     }
 
-    /// A DMA unit's read: it drives the external data bus only.
-    fn dma_read(&mut self, addr: u16) -> u8 {
+    /// A DMA unit's read: it drives the external data bus only. The 2A03 decodes its own
+    /// registers from bits 15-5 of the 6502's address (`cpu_addr`, the halted read) and bits 4-0
+    /// of the DMA address, so while the 6502 sits in $4000-$401F the DMA read also activates
+    /// register $4000 | (addr & $1F) (wiki "DMA"; AccuracyCoin "DMC DMA Bus Conflicts", "APU
+    /// Register Activation"): $4015 runs its read side effects, and $4016/$4017 clock the pad and
+    /// drive bits 0-4 over the memory byte.
+    fn dma_read(&mut self, addr: u16, cpu_addr: u16) -> u8 {
         self.begin_cycle(true);
-        let v = self.read_raw(addr);
+        let cpu_in = cpu_addr & 0xFFE0 == 0x4000;
+        let dma_in = addr & 0xFFE0 == 0x4000;
+        let v = if !cpu_in {
+            // Registers inactive: a DMA aimed at $4000-$401F only sees open bus.
+            if dma_in {
+                self.open_bus
+            } else {
+                self.read_raw(addr)
+            }
+        } else {
+            let m = if dma_in { self.open_bus } else { self.read_raw(addr) };
+            match 0x4000 | (addr & 0x1F) {
+                // The DMA unit gets the status; the external bus keeps the memory byte.
+                0x4015 => self.apu.read_status() | (m & 0x20),
+                r @ (0x4016 | 0x4017) => {
+                    self.open_bus = m;
+                    self.read_raw(r)
+                }
+                _ => m,
+            }
+        };
         self.end_cycle(true);
         v
     }
@@ -248,7 +273,7 @@ impl Bus {
             let get = self.cycles & 1 == 1;
             if dmc && dmc_stage == 2 && get {
                 let a = self.apu.dmc.addr;
-                let v = self.dma_read(a);
+                let v = self.dma_read(a, pending_addr);
                 self.apu.dmc.clock = self.cycles;
                 self.apu.dmc.dma_complete(v);
                 dmc_stage = 0;
@@ -260,7 +285,7 @@ impl Bus {
             match oam.as_mut() {
                 Some((base, i, latch)) => {
                     if get {
-                        let v = self.dma_read(*base | *i);
+                        let v = self.dma_read(*base | *i, pending_addr);
                         *latch = Some(v);
                     } else if let Some(v) = latch.take() {
                         self.cycle_write(0x2004, v);

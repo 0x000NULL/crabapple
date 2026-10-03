@@ -6,7 +6,7 @@ reports only on screen: the frame was reviewed and its hash pinned.
 
 **Summary (2026-10-02):**
 - Every CPU, PPU, APU, reset and MMC3 test ROM passes. sprdma_and_dmc_dma only prints a clock table (no reference), so it isn't scored.
-- AccuracyCoin 133/144.
+- AccuracyCoin 136/144.
 - PAL APU 10/10.
 - The 19 milestone titles boot to gameplay.
 - Library sweep: 1,042 / 1,393 moving (`docs/library-compat.md`).
@@ -103,15 +103,12 @@ No commercial ROMs are present, so none of these boards has been checked against
 
 ## AccuracyCoin
 
-**133 / 144** (the five DRAW entries print power-on state and aren't counted). Guarded by
+**136 / 144** (the five DRAW entries print power-on state and aren't counted). Guarded by
 `nes-test/tests/accuracycoin.rs` against `tests/accuracycoin.toml`. `scripts/accuracycoin.py` prints
 the table, and `scripts/accuracycoin_one.py "<name>"` runs one test through the menu.
 
 | Test | Error | Cause |
 |---|---|---|
-| DMC DMA Bus Conflicts | 2 | not modelled: during DMA the 2A03's internal APU-register decode also responds when the halted CPU address is in page $40, so DMA reads conflict with $4000-$401F |
-| APU Register Activation | 4 | not modelled: same internal APU-register decode during DMA as 'DMC DMA Bus Conflicts' |
-| Controller Clocking | 7 | test 7 needs the DMA bus-conflict model: a DMC read conflicting with $4016 counts as a consecutive read |
 | OAM Corruption | 2 | not modelled: disabling rendering mid-scanline corrupts OAM |
 | $2004 Stress Test | 2 | OAM buffer modelled per dot for clear/eval/fetch, but not the overflow-state reads of OAM2 or the exact read/write sub-dot phases |
 | $2007 Stress Test | 2 | not modelled: what a $2007 read during rendering loads into the read buffer (the address bus is shared with the fetch in flight) |
@@ -145,6 +142,12 @@ the table, and `scripts/accuracycoin_one.py "<name>"` runs one test through the 
 - **The 2A03 has an internal data bus apart from the external one.** CPU reads and writes update
   both; the DMA units' reads update only the external bus; a $4015 read updates only the
   internal bus and its bit 5 comes from it (AccuracyCoin Internal Data Bus).
+- **The 2A03 decodes its registers from the 6502's A15-A5 and the 2A03 bus's A4-A0.** While the
+  6502 sits in $4000-$401F, a DMA read at A also activates $4000 | (A & $1F): $4015 hands the DMA
+  its status (clearing the frame IRQ) without driving the external bus, and $4016/$4017 clock
+  the pad and drive bits 0-4 over the memory byte. Otherwise a DMA aimed at $4000-$401F sees open
+  bus (wiki "DMA"; AccuracyCoin DMC DMA Bus Conflicts, APU Register Activation, Controller
+  Clocking).
 - **DMA get cycles are odd CPU cycles** in our numbering, and the DMC and noise timers are
   clocked on APU cycles, so DMC DMA requests always land on the same parity
   (cpu_interrupts_v2 4, sprdma sync).
