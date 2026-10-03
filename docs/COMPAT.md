@@ -174,6 +174,13 @@ the table, and `scripts/accuracycoin_one.py "<name>"` runs one test through the 
   chip and its temperature. blargg instr_test-v5 03-immediate requires $FF. The SingleStepTests
   vectors assume $EE, so the SST driver skips $AB. ANE ($8B) uses $EE, which the vectors pin and
   blargg does not test.
+- **VRC7 FM synthesis is approximate.** The wiki gives the patch table (used as dumped) but not
+  the chip's internals, so the operators are float sines (half-rectified where the patch says),
+  the envelopes are dB ramps with estimated rates (attack approximated, rate 63 ~ 48 dB in ~1 ms),
+  the AM/vibrato LFOs are 3.7 Hz / 4.8 dB and 6.4 Hz / ±0.4%, and key scaling and feedback use
+  heuristic formulas, with no log-sin/exp tables. It only matters for Lagrange Point and Tiny
+  Toon Adventures 2; a 30 s capture of Lagrange Point (`nes-test ... --pcm`) is the listening
+  check.
 - **KIL opcodes** freeze the CPU. The bus keeps cycling (`$FFFF` reads), so the PPU keeps
   running. SST skips them because it models a stopped clock.
 
@@ -203,5 +210,7 @@ so CI skips these.
 | Castlevania III | MMC5 | block 1-01 gameplay with status bar | OK |
 | Castlevania II, Mega Man, SMB2 | MMC1 / UxROM / MMC3 | status screen / gameplay / player select | OK |
 
-Deeper play-throughs (mid-level status-bar splits in SMB3 and the Mega Man games, Battletoads'
-later levels) are not scripted yet.
+Deeper play-throughs pinned: SMB3 World 1-1 mid-level (`tests/inputs/smb3-1-1.toml`) and Mega
+Man 2's Air Man stage (`tests/inputs/mega-man-2-airman.toml`). Battletoads past level 1 needs a
+real run: play it with `crabapple --record-input tests/inputs/battletoads-level2.toml <rom>`
+and pin the replay.
