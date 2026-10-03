@@ -7,7 +7,8 @@ System images aren't supported.
 ## Run it
 
 - **Windows**: unzip, then double-click `crabapple.exe` or run it from a terminal.
-- **macOS**: run `tar xzf crabapple-*.tar.gz`, then `./crabapple`.
+- **macOS** (no package yet; build from source with `cargo build --release -p nes-frontend`):
+  run `./crabapple`.
   - The binary isn't notarised, so the first launch may need *System Settings › Privacy &
     Security › Open Anyway*.
   - There's no app bundle, so the Dock shows a generic icon.

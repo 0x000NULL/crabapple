@@ -25,6 +25,7 @@ Where it stands:
 - The player has save states, rewind (hold Backspace), an NTSC composite filter, the Zapper on
   the mouse, the Four Score, and PAL colours for PAL games.
 
+Packages for Windows and Linux are on the GitHub release page (v0.9.0 is the first).
 `QUICKSTART.md` covers running the player. `PROGRESS.md` gives the current state,
 `docs/COMPAT.md` lists every test ROM and title with its result, and `docs/library-compat.md`
 has the library sweep.

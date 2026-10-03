@@ -3,7 +3,7 @@ resolver = "2"
 members = ["nes-core", "nes-test", "nes-frontend"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.9.0"
 edition = "2021"
 license = "MIT"
 authors = ["Ethan Aldrich"]

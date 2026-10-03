@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.9.0 — 2026-10-03
+
+The first release: Windows and Linux packages (macOS waits on a runner).
 
 - M0: workspace (`nes-core`, `nes-test`, `nes-frontend`), an iNES / NES 2.0 loader with
   a CRC32-keyed header-fix hook, the headless harness, the test-ROM fetch script, and CI.
