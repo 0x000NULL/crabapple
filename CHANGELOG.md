@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.10.0 — 2026-10-03
+
+The player release: cheats with a built-in list, run-ahead, resume, library tabs and couch mode.
 
 - Couch mode for the Fruit Basket launcher: `--slot N` starts the ROM from save-state slot N
   (1-8; an empty or unreadable slot boots normally), `--fullscreen` opens a borderless window at

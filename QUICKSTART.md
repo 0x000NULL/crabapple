@@ -1,7 +1,8 @@
 # Crabapple: quick start
 
-Crabapple is a cycle-accurate NES / Famicom emulator. It has its own library, a pause menu,
-save-state slots, rewind, settings and a developer bench. No BIOS is involved, and Famicom Disk
+Crabapple is a cycle-accurate NES / Famicom emulator. It has its own library (with Recent and
+Favourites tabs), a pause menu, save-state slots, rewind, run-ahead, resume where you left off,
+Game Genie cheats with a built-in cheat list, settings and a developer bench. No BIOS is involved, and Famicom Disk
 System images aren't supported.
 
 ## Run it
@@ -44,7 +45,7 @@ new key or pad button. The first gamepad plays as player 1 and the second as pla
 
 | Key | Action |
 |---|---|
-| Esc or P | pause menu (resume, save/load slot, reset, settings, bench, quit) |
+| Esc or P | pause menu (resume, save/load slot, cheats, reset, settings, bench, quit) |
 | Guide, or Select+Start held 1 s (gamepad) | pause menu, so a controller alone can reach QUIT |
 | Tab (hold) | fast-forward (the speed limit is in Settings) |
 | Backspace (hold) | rewind (how many seconds is set in *Settings › Saves*; 0 turns it off) |
@@ -55,6 +56,32 @@ new key or pad button. The first gamepad plays as player 1 and the second as pla
 | N | advance one frame while paused |
 | F11 | screenshot (a PNG beside the ROM) |
 | F12 | bench (developer view) |
+
+In the library: Z plays, X ejects, F3 resumes the newest save state, F2 opens the save states,
+F4 / Shift+F4 turn the **All / Recent / Favourites** tabs (gamepad: the shoulder buttons), and F5
+stars the selected game (gamepad: Y). Typing a letter searches.
+
+## Cheats
+
+*Pause menu › CHEATS*:
+- **CHEAT LIST (N)** lists the cheats known for this game, from a built-in list of about 38,000
+  (libretro-database, CC BY-SA 4.0, see `CHEATS-LICENSE.txt`). A switches one on or off;
+  Select/Start turn pages.
+- **ADD CODE** takes a Game Genie code (6 or 8 letters) or a raw `AAAA:VV` / `AAAA?CC:VV`, then
+  an optional name, typed on the keyboard (Enter goes on, Esc goes back). A raw code on RAM
+  holds that byte; `+` chains several codes into one cheat.
+- In the list, A switches a code on or off and Select pressed twice deletes it.
+
+The codes a game uses are kept in `<rom stem>.cheats.toml` beside the ROM, and stay on across
+resets, state loads and restarts.
+
+## Resume and run-ahead
+
+- **Resume** (*Settings › Saves*): quitting mid-game keeps your place. The next time you start
+  the game from the library, it asks RESUME / START OVER, or (set to Always) resumes straight
+  away. `--slot N` skips it.
+- **Run-ahead** (*Settings › Sound & timing*): 1 or 2 frames makes the game answer your buttons
+  sooner, at the cost of running each frame twice or three times. VRC7 games' music may click.
 
 ## Accessories
 
@@ -79,11 +106,14 @@ PAL and Dendy games run at their own speed with the PAL colour table.
 
 - **Game saves:** `<rom>.sav` beside the ROM.
 - **Save states:** eight slots per game, `<rom stem>.s1.state` … `.s8.state`, beside the ROM.
+- **Resume point:** `<rom stem>.s9.state`, and **cheats:** `<rom stem>.cheats.toml`, beside the
+  ROM.
 - **Settings:** `settings.toml`, in plain TOML that's safe to edit:
   - Windows: `%APPDATA%\crabapple\settings.toml`
   - macOS: `~/Library/Application Support/crabapple/settings.toml`
   - Linux: `~/.config/crabapple/settings.toml`
-- **Library index and title pictures:** the `crabapple/` folder in the user cache folder.
+- **Library index, title pictures and the Recent list:** the `crabapple/` folder in the user
+  cache folder. Favourites and the last library tab are in `settings.toml`.
 
 ## Recording a play-through
 
