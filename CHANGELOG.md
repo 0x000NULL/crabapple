@@ -32,8 +32,8 @@
   workflow (Windows, Linux, macOS x64/arm64).
 - M8: MMC2/4, MMC5 (with ExRAM and expansion audio), VRC2/4/6/7, Namco 163, FME-7/5B, the Bandai
   FCG with 24C01/24C02 EEPROM saves, and about 30 more boards (Jaleco, Taito, Irem, Sunsoft,
-  Namco variants, discrete). Of the 1,393-set library, 1,042 reach a moving picture
-  (`docs/library-compat.md`).
+  Namco variants, discrete). Of the 1,393-set library, 1,042 reached a moving picture
+  at that point (1,293 after the game fixes and the second sweep pass below).
 - M9: PAL and Dendy timing (pal_apu_tests 10/10), savestates (`NESS` v1), the Zapper, the Four
   Score, and region palettes. In the player: the PAL/Dendy colour table for PAL games, the
   Zapper on the mouse and the Four Score (players 3-4 on gamepads 3-4) under Settings ›
