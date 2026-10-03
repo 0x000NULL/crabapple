@@ -173,7 +173,6 @@ impl InputCallback for CharSink {
 pub struct Video {
     window: Window,
     buf: Vec<u32>,
-    lut: &'static [u32],
     chars: Arc<Mutex<Vec<char>>>,
     pad_repeat: PadRepeat,
     mouse_was_down: bool,
@@ -194,7 +193,6 @@ impl Video {
         Ok(Video {
             window,
             buf: vec![0; w * h],
-            lut: crate::pixels::lut(),
             chars,
             pad_repeat: PadRepeat::new(&crate::input::NES_BUTTONS),
             mouse_was_down: false,
@@ -231,7 +229,7 @@ impl Video {
         let (pw, ph) = self.shape.size_at(scale);
         let (x, y) = ((w as i32 - pw as i32) / 2, (h as i32 - ph as i32) / 2);
         self.buf.fill(pack(bg));
-        scale_into_at(fb, self.lut, scale as usize, self.shape, &mut self.buf, w, x, y);
+        scale_into_at(fb, crate::pixels::lut(), scale as usize, self.shape, &mut self.buf, w, x, y);
         match self.filter {
             Filter::None => {}
             Filter::Scanlines => scanlines(&mut self.buf, w, x, y, scale as usize, pw as usize, ph as usize),

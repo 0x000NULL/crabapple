@@ -5,7 +5,7 @@
 //!
 //! | texels        | colours                                                              |
 //! |---------------|----------------------------------------------------------------------|
-//! | `0..512`      | the game palette (`palette::table()`)                                |
+//! | `0..512`      | the game palette (`palette::table_for(region)`, see `set_region`)    |
 //! | `512..1024`   | the same, dimmed behind the pause menu (`I - I*EVY/16`, EVY 9)       |
 //! | `1024..1536`  | the same in grey (a save state that cannot be loaded)                |
 //! | `1536..1542`  | the Pixel palette of the in-game overlay: cream, shade, ink, red, dim, empty |
@@ -15,6 +15,7 @@
 
 use crate::ui::mark::{Px, Sprite, SPRITE};
 use crate::ui::tokens::pixel as tok;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
 
 /// Number of game colours (index | emphasis << 6).
@@ -47,19 +48,39 @@ pub fn grey_rgb(c: [u8; 3]) -> [u8; 3] {
     [y, y, y]
 }
 
-/// Texel -> 0RGB8888 (see the module table).
+/// The region whose colours `lut()` returns. The PAL and Dendy PPUs swap the red and green
+/// emphasis bits, so their table differs from NTSC's in the emphasised entries only.
+static PAL_COLOURS: AtomicBool = AtomicBool::new(false);
+
+/// Selects the colour table for the loaded game's region (called when a session starts).
+pub fn set_region(region: nes_core::Region) {
+    PAL_COLOURS.store(region != nes_core::Region::Ntsc, Ordering::Relaxed);
+}
+
+fn build(pal: Vec<[u8; 3]>) -> Vec<u32> {
+    assert_eq!(pal.len(), GAME as usize, "512 game colours");
+    let mut v = Vec::with_capacity(LUT_LEN);
+    v.extend(pal.iter().map(|c| pack(*c)));
+    v.extend(pal.iter().map(|c| pack(dim_rgb(*c, tok::DIM_EVY as u32))));
+    v.extend(pal.iter().map(|c| pack(grey_rgb(*c))));
+    v.extend([tok::CREAM, tok::SHADE, tok::INK, tok::RED, tok::DIM, tok::EMPTY].map(pack));
+    v
+}
+
+/// Texel -> 0RGB8888 for a region (see the module table).
+pub fn lut_for(region: nes_core::Region) -> &'static [u32] {
+    static NTSC: OnceLock<Vec<u32>> = OnceLock::new();
+    static PAL: OnceLock<Vec<u32>> = OnceLock::new();
+    if region == nes_core::Region::Ntsc {
+        NTSC.get_or_init(|| build(nes_test::palette::table()))
+    } else {
+        PAL.get_or_init(|| build(nes_test::palette::table_for(nes_core::Region::Pal)))
+    }
+}
+
+/// Texel -> 0RGB8888 for the current region (`set_region`; NTSC until a PAL game loads).
 pub fn lut() -> &'static [u32] {
-    static LUT: OnceLock<Vec<u32>> = OnceLock::new();
-    LUT.get_or_init(|| {
-        let pal = nes_test::palette::table();
-        assert_eq!(pal.len(), GAME as usize, "512 game colours");
-        let mut v = Vec::with_capacity(LUT_LEN);
-        v.extend(pal.iter().map(|c| pack(*c)));
-        v.extend(pal.iter().map(|c| pack(dim_rgb(*c, tok::DIM_EVY as u32))));
-        v.extend(pal.iter().map(|c| pack(grey_rgb(*c))));
-        v.extend([tok::CREAM, tok::SHADE, tok::INK, tok::RED, tok::DIM, tok::EMPTY].map(pack));
-        v
-    })
+    lut_for(if PAL_COLOURS.load(Ordering::Relaxed) { nes_core::Region::Pal } else { nes_core::Region::Ntsc })
 }
 
 /// RGB of a texel.
@@ -136,5 +157,18 @@ mod tests {
         assert_eq!(rgb(EMPTY), tok::EMPTY);
         assert_eq!(dim(RED), RED, "overlay colours are not dimmed");
         assert_eq!(dim_rgb([255, 16, 0], 9), [112, 7, 0]);
+    }
+
+    #[test]
+    fn pal_table_swaps_red_and_green_emphasis() {
+        use nes_core::Region;
+        let (n, p) = (lut_for(Region::Ntsc), lut_for(Region::Pal));
+        for c in 0..64usize {
+            assert_eq!(n[c], p[c], "no emphasis: same colour");
+            assert_eq!(n[c | 1 << 6], p[c | 2 << 6], "NTSC red emphasis = PAL green bit");
+            assert_eq!(n[c | 2 << 6], p[c | 1 << 6]);
+            assert_eq!(n[c | 4 << 6], p[c | 4 << 6], "blue is not swapped");
+        }
+        assert_eq!(&n[GAME as usize * 3..], &p[GAME as usize * 3..], "overlay colours");
     }
 }

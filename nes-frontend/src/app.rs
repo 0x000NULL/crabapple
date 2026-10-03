@@ -101,6 +101,7 @@ impl Session {
         let battery = nes.save_data().is_some();
         let save = crate::glue::save_kind(battery).to_string();
         println!("rom: {game} [{code}] {:?}, {}", nes.region, crate::glue::save_name(&save));
+        crate::pixels::set_region(nes.region);
         let saves = SaveManager::new(nes_test::save_path_for(rom));
         match saves.load(&mut Machine(&mut nes)) {
             Ok(true) => println!("loaded save {}", saves.path().display()),
