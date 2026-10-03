@@ -8,8 +8,8 @@ reports only on screen: the frame was reviewed and its hash pinned.
 - Every CPU, PPU, APU, reset and MMC3 test ROM passes. sprdma_and_dmc_dma only prints a clock table (no reference), so it isn't scored.
 - AccuracyCoin 136/144.
 - PAL APU 10/10.
-- The 19 milestone titles boot to gameplay.
-- Library sweep: 1,042 / 1,393 moving (`docs/library-compat.md`).
+- The 19 milestone titles boot to gameplay, plus Devil Man, Bird Week, Famicom Jump II and two deeper play-throughs.
+- Library sweep: 1,293 / 1,393 moving; the 70 static ones were reviewed (`docs/library-compat.md`).
 
 ## CPU
 

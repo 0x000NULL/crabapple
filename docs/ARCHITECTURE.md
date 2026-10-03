@@ -33,8 +33,19 @@ The engine works as follows:
 - The halt cycle and any idle cycles repeat the CPU's pending read. That is the source of the
   DMC/$4016 and DMC/$2007 conflicts.
 - OAM DMA alternates get (odd CPU cycles) and put cycles.
-- DMC DMA needs one cycle after the halt, then a get cycle. It can steal a get cycle from OAM
-  DMA.
+- DMC DMA goes halt, dummy, (alignment), then reads on a get cycle. A request that arrives while
+  OAM DMA is running takes its halt and dummy alongside OAM's work and then steals a get cycle,
+  costing OAM 2 cycles, 1 at the second-to-last put, and 3 past the end at the last put.
+- A DMC stop 1-2 cycles before a reload would schedule turns that reload into a single halt
+  cycle (an aborted DMA, `dmc.dma_abort`), which disappears if that cycle is a write.
+- DMA-unit reads go through `dma_read`. They drive only the external data bus, and the 2A03
+  decodes its registers from the halted 6502 address's A15-A5 plus the DMA address's A4-A0: while
+  the 6502 sits in $4000-$401F a DMA read activates the $4015/$4016/$4017 mirrors, and otherwise a
+  DMA aimed at $4000-$401F sees open bus.
+
+The bus keeps two data-bus latches: `open_bus` (external) and `internal_bus` (the 2A03's own,
+updated by CPU reads and writes but not DMA reads; a $4015 read updates only it, and its bit 5
+comes from it).
 
 The DMC and noise timers are clocked on APU cycles, so DMC requests keep a fixed parity.
 
@@ -50,8 +61,10 @@ Bus-level details from the test ROMs:
 
 The frame buffer is 256 × 240 `u16`: a 6-bit palette index (grayscale already applied) plus the
 three emphasis bits in bits 6-8. The core never produces RGB. The 512-entry colour table is
-generated from the documented composite signal levels (`nes-test/src/palette.rs`), so an NTSC
-filter can be added later without touching the core.
+generated from the documented composite signal levels (`nes-test/src/palette.rs`). The
+frontend's NTSC filter (`nes-frontend/src/ntsc.rs`) re-encodes the same levels at 8 samples per
+dot. It uses the colour-subcarrier phase the PPU tracks from power-on (`Nes::video_phase`), then
+decodes them to YIQ. On a flat field it reproduces the palette exactly.
 
 ## PPU
 
@@ -65,7 +78,11 @@ One dot per `tick`:
 - **Pre-render line:** it fetches stale secondary OAM against line 5, so sprites can appear on
   scanline 0.
 - **Timing quirks:**
-  - The odd-frame skip samples rendering at dot 338.
+  - $2001's rendering bits reach the PPU 3 dots after the write (`RENDER_DELAY`; the wiki says
+    "approximately 3-4 dots"), and everything internal uses the delayed copy. The odd-frame skip
+    decides from rendering as seen at dot 340.
+  - $2002 latches VBL at M2 rise but the sprite flags at M2 fall, so a read just before
+    pre-render dot 1 sees the sprite flags already clear.
   - The $2007 buffer refill lands 4 dots after the read, from the address on the bus at that
     time.
   - Open-bus bits decay after ~600 ms.
