@@ -4,6 +4,13 @@ Every test ROM in `tests/golden.toml` and every title in `tests/compat.toml`, wi
 Each failure states its cause. CI runs the test-ROM suite on every push. "Screen" means the ROM
 reports only on screen: the frame was reviewed and its hash pinned.
 
+**Summary (2026-10-02):**
+- Every CPU, PPU, APU, reset and MMC3 test ROM passes except sprdma_and_dmc_dma.
+- AccuracyCoin 126/144.
+- PAL APU 10/10.
+- The 19 milestone titles boot to gameplay.
+- Library sweep: 1,042 / 1,393 moving (`docs/library-compat.md`).
+
 ## CPU
 
 | Test | Result | Notes |
@@ -43,6 +50,21 @@ reports only on screen: the frame was reviewed and its hash pinned.
 | dmc_dma_during_read4: dma_2007_read | PASS | screen: CRC 5E3DF9C4, one of the two documented results |
 | dmc_dma_during_read4: double_2007_read | PASS | screen: CRC 85CFD627, one of the four documented results |
 | sprdma_and_dmc_dma, _512 | FAIL | Reports 528 / 526 clocks. The ROM ships without its expected table, so the overlap rules of DMC DMA during OAM DMA need the nesdev DMA page re-checked (M7). |
+
+## PAL / Dendy
+
+| Test | Result | Notes |
+|---|---|---|
+| pal_apu_tests 01-11 | PASS | run as PAL (manifest `region = "pal"`); result code at $F8 |
+| blargg_apu_2005.07.30 01-11 (NTSC) | PASS | screen ($01) |
+
+The PAL and Dendy PPUs swap the red/green emphasis bits (`palette::table_for`). The frontend
+still uses the NTSC table.
+
+## Input devices
+
+The Four Score (24-bit stream with signature) and the Zapper (light from the beam position and
+pixel brightness) are covered by core unit tests. The frontend doesn't expose them yet.
 
 ## Mappers
 

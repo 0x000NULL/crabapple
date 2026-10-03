@@ -10,8 +10,17 @@ It is a 2A03 CPU with every bus cycle modelled, a dot-accurate 2C02 PPU, the APU
 mappers that cover the library. It is built clean-room from the NESdev Wiki and the public test
 ROMs, and it plays cartridge images only (iNES and NES 2.0). No BIOS is needed.
 
-It is under construction, milestone by milestone. `PROGRESS.md` gives the current state, and
-`docs/COMPAT.md` lists every test ROM and title with its result.
+Where it stands:
+- The CPU, PPU, APU and MMC3 test suites from the NESdev community all pass: nestest matches its
+  log exactly, plus the blargg CPU, PPU, APU and DMA suites and mmc3_test_2.
+- AccuracyCoin scores 126/144, and every remaining failure is documented.
+- About 70 boards are supported, including MMC5, VRC6/7, Namco 163 and Sunsoft 5B with their
+  expansion audio.
+- Of a 1,393-set No-Intro library, 1,042 titles run to a moving picture headless. SMB, Zelda,
+  Mega Man 1-6, Castlevania I-III, Metroid, Kirby, SMB3, Punch-Out!! and Battletoads all play.
+
+`PROGRESS.md` gives the current state, `docs/COMPAT.md` lists every test ROM and title with its
+result, and `docs/library-compat.md` has the library sweep.
 
 ## Building
 

@@ -7,6 +7,24 @@
 - M1: the 2A03 CPU, with every opcode including the unofficial ones, the exact bus cycles, and
   interrupt polling with NMI hijack. nestest matches its log line for line, including the PPU
   dot and cycle columns.
+- M2: the 2C02 PPU, dot by dot: the loopy scroll registers, per-dot sprite evaluation including
+  the overflow bug, hardware sprite units (counters and shifters), the VBL/NMI race, the odd-frame
+  skip, open-bus decay and the delayed $2007 buffer refill.
+- M4: the APU, with pulse, triangle, noise and DMC (including DMA cycle stealing and its $4016
+  and $2007 conflicts), the frame counter IRQ, the exact non-linear mixer, and 48 kHz output with
+  the console's filters.
+- M5/M6: MMC1, UxROM, CNROM, AxROM, and MMC3 with its A12 scanline counter (revisions A and B).
+  The 19 milestone titles are pinned in `tests/compat.toml`, and a Zelda battery-save round trip
+  is tested.
+- M7: an AccuracyCoin regression guard (126/144, every failure documented), and a large set of
+  bus-level fixes: pad /OE, the OUT latch, deferred $4015 acknowledge, the branch double poll,
+  the DMC enable delay, and SH* after DMA.
+- M8: MMC2/4, MMC5 (with ExRAM and expansion audio), VRC2/4/6/7, Namco 163, FME-7/5B, the Bandai
+  FCG with 24C01/24C02 EEPROM saves, and about 30 more boards (Jaleco, Taito, Irem, Sunsoft,
+  Namco variants, discrete). Of the 1,393-set library, 1,042 reach a moving picture
+  (`docs/library-compat.md`).
+- M9 (partial): PAL and Dendy timing (pal_apu_tests 10/10), savestates (`NESS` v1), the Zapper,
+  the Four Score, and region palettes.
 - M3: the desktop player, Strawberry's frontend on the shared fruit-basket v0.1.0 crates. A
   library of cartridges with title-screen labels (CRC32 codes, battery saves marked), the game
   at whole-number scales on a dark letterbox, a pause menu drawn in the picture (resume, save
@@ -17,4 +35,5 @@
   RAM, PPU registers, channel meters with mutes, CPU). Two controller ports from keyboard and
   gamepads. Audio-clocked pacing at the region's frame rate. Crabapple's mark, icons and
   colours. `--headless` is unchanged; `--bench N`, `--scale`, `--library`, `--mute`,
-  `--no-audio` and `--fullspeed` are new. CI installs the ALSA and udev headers.
+  `--no-audio` and `--fullspeed` are new. CI installs the ALSA and udev headers. SMB runs at
+  60.05 fps windowed with 0 audio underruns.

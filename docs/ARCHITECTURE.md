@@ -7,8 +7,10 @@ OAM, palette and the frame buffer), `Apu`, `Box<dyn Mapper>` and `Controllers`. 
 the one trait object, because the board set is open-ended. Everything else is concrete.
 
 `Cpu::step(&mut self, bus: &mut impl CpuBus)` runs one instruction, interrupt sequence or reset
-sequence. `CpuBus` is `read`/`write` (one cycle each), `peek`, `nmi_line` and `irq_line`. The
-CPU tests and SingleStepTests use a flat-RAM `CpuBus`. The machine uses `Bus`.
+sequence. `CpuBus` is `read`/`write` (one cycle each), `peek`, `nmi_line`, `irq_line` and
+`take_dma` (whether a DMA stalled the CPU, which SH* needs). The CPU tests and SingleStepTests
+use a flat-RAM `CpuBus`. The machine uses `Bus`. A page-crossing branch takes an interrupt that
+either of its two polls saw.
 
 ## Time
 
@@ -26,8 +28,23 @@ per call:
 So mid-scanline effects, the VBL/NMI race and the cycle columns of nestest.log all come out of
 this one mechanism. PAL (CPU /16, PPU /5) and Dendy (CPU /15, PPU /5) only change the ratios.
 
-DMA stalls run inside `Bus::read`, because the 2A03 can only halt on a read cycle. They first
-repeat the CPU's pending read as dummy reads, which is the source of the DMC/$4016 conflicts.
+DMA stalls run inside `Bus::read`, because the 2A03 can only halt on a read cycle (`run_dma`).
+The engine works as follows:
+- The halt cycle and any idle cycles repeat the CPU's pending read. That is the source of the
+  DMC/$4016 and DMC/$2007 conflicts.
+- OAM DMA alternates get (odd CPU cycles) and put cycles.
+- DMC DMA needs one cycle after the halt, then a get cycle. It can steal a get cycle from OAM
+  DMA.
+
+The DMC and noise timers are clocked on APU cycles, so DMC requests keep a fixed parity.
+
+Bus-level details from the test ROMs:
+- **Pads:** the pad is clocked by /OE, so back-to-back reads of $4016/$4017 shift once and return
+  the first read's bit.
+- **OUT pins:** they latch the $4016 register at the start of even cycles.
+- **APU /IRQ:** it reaches the CPU one cycle after the flags change.
+- **$4015 read:** it acknowledges the frame IRQ at the next put-to-get boundary.
+- **$4015 DMC enable:** it lands 2-3 cycles after the write.
 
 ## Frame buffer
 
@@ -36,6 +53,40 @@ three emphasis bits in bits 6-8. The core never produces RGB. The 512-entry colo
 generated from the documented composite signal levels (`nes-test/src/palette.rs`), so an NTSC
 filter can be added later without touching the core.
 
+## PPU
+
+One dot per `tick`:
+- **Background:** a fetch pipeline with the loopy v/t/x/w registers.
+- **Sprite evaluation:** per dot, including the overflow bug. The OAM buffer that $2004 returns
+  is tracked by dot.
+- **Sprite units:** eight units, each an X down-counter plus pattern shifters with
+  counting/drawing modes. Counters run on every visible dot, but the shifters only move while
+  rendering is on, and dot 339 resets all units to counting.
+- **Pre-render line:** it fetches stale secondary OAM against line 5, so sprites can appear on
+  scanline 0.
+- **Timing quirks:**
+  - The odd-frame skip samples rendering at dot 338.
+  - The $2007 buffer refill lands 4 dots after the read, from the address on the bus at that
+    time.
+  - Open-bus bits decay after ~600 ms.
+
+## APU
+
+- **Channels:** pulse x2, triangle, noise and DMC, each with the envelope, length counter and
+  sweep units it needs. Length-counter writes are buffered until after the cycle's half-frame
+  clock.
+- **Mixer:** the exact non-linear formulas, plus the cartridge's `audio()` expansion level. It is
+  box-filtered from the CPU rate to 48 kHz, then run through the console's 90 Hz / 440 Hz
+  high-pass and 14 kHz low-pass filters.
+- **Frame counter IRQ:** with IRQs inhibited, the $4015 flag still rises for two cycles, but /IRQ
+  stays high.
+
+## Input
+
+`Controllers` shifts 24 bits per port. A standard pad returns 1s after its eighth bit. The Four
+Score adds pads 3/4 and the signature. A Zapper on port 2 replaces the pad bits with light and
+trigger. Light means the aim pixel is bright and the beam passed it within the last 20 lines.
+
 ## Mappers
 
 `mappers::build(cart)` picks the board from the header's mapper and submapper numbers. iNES 1.0
@@ -43,8 +94,17 @@ headers first go through `cart::header_fix` (CRC32 of PRG+CHR), which is empty u
 needs an entry. Every board wraps a `Board`, which holds the storage, the bank helpers that wrap
 like address lines, the mirroring and the battery dirty flag. Boards resolve every PPU address
 themselves, including nametables, so four-screen, single-screen, MMC5 and CHR-RAM nametables
-all fit the same interface. `ppu_read` runs for every real PPU fetch, which is what A12 watchers
-(MMC3) need. `ppu_addr` reports address-bus changes that have no fetch ($2006).
+all fit the same interface. The other hooks:
+- `ppu_read` runs for every real PPU fetch, which is what A12 watchers (MMC3) and MMC5's
+  scanline detector need.
+- `ppu_addr` reports address-bus changes that have no fetch ($2006).
+- `ppu_reg_write` reports CPU writes to $2000-$3FFF (MMC5 snoops the sprite size).
+- `cpu_clock` ticks cycle counters and expansion audio.
+- `audio` feeds the mixer.
+- `save_loaded` lets EEPROM boards (Bandai) take a loaded `.sav`.
+
+NES 2.0 submappers select variants: MMC3 rev A (4), VRC2/VRC4 address lines, and bus conflicts
+on discrete boards (2). An iNES 1.0 header gets the most compatible guess.
 
 ## Saves
 
