@@ -73,6 +73,9 @@ pub struct Cli {
     /// Headless: write the final frame as PNG.
     #[arg(long, value_name = "PNG")]
     pub dump_screen: Option<PathBuf>,
+    /// Write the buttons of the game session as an input script (`nes-test --input`) on quit.
+    #[arg(long, value_name = "TOML")]
+    pub record_input: Option<PathBuf>,
 }
 
 #[cfg(test)]

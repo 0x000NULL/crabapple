@@ -99,6 +99,9 @@ pub struct Session {
     rewinding: bool,
     /// A Four Score is plugged in (re-applied every frame, since a state load replaces it).
     pub four_score: bool,
+    /// `--record-input`, and the two ports' buttons for the next frame.
+    pub recorder: Option<crate::record::Recorder>,
+    last_masks: [u8; 2],
 }
 
 impl Session {
@@ -164,6 +167,8 @@ impl Session {
             rewind: Rewind::new(0),
             rewinding: false,
             four_score: false,
+            recorder: None,
+            last_masks: [0; 2],
         })
     }
 
@@ -177,6 +182,9 @@ impl Session {
         if self.rewinding {
             self.rewinding = false;
             self.resync();
+        }
+        if let Some(r) = &mut self.recorder {
+            r.frame(self.frames, self.last_masks);
         }
         let stop = self.nes.run_frame();
         if self.rewind.enabled() && self.frames.is_multiple_of(REWIND_EVERY) {
@@ -250,6 +258,9 @@ impl Session {
             self.rewind.clear();
             return false;
         }
+        if let Some(r) = &mut self.recorder {
+            r.diverged(self.frames, "rewound");
+        }
         self.rewinding = true;
         self.jammed = false;
         self.nes.set_four_score(self.four_score);
@@ -271,6 +282,7 @@ impl Session {
     pub fn set_buttons(&mut self, mask: u16, extra: u16) {
         self.nes.set_buttons(0, Buttons(mask as u8));
         self.nes.set_buttons(1, Buttons((mask >> 8) as u8));
+        self.last_masks = [mask as u8, (mask >> 8) as u8];
         self.nes.set_buttons(2, Buttons(extra as u8));
         self.nes.set_buttons(3, Buttons((extra >> 8) as u8));
         // a state load brings back whatever was plugged in when it was saved
@@ -285,6 +297,9 @@ impl Session {
     /// Press the console's reset button.
     pub fn reset(&mut self) {
         self.flush_save();
+        if let Some(r) = &mut self.recorder {
+            r.reset(self.frames);
+        }
         self.nes.reset();
         self.jammed = false;
         self.resync();
@@ -312,6 +327,9 @@ impl Session {
     pub fn load_slot(&mut self, slot: u8) -> Result<(), slots::SlotError> {
         let meta = NES_SLOTS.load(&mut Machine(&mut self.nes), &self.rom, slot)?;
         self.slots.set(meta);
+        if let Some(r) = &mut self.recorder {
+            r.diverged(self.frames, "a save state was loaded");
+        }
         self.jammed = false;
         self.resync();
         Ok(())
@@ -360,6 +378,8 @@ pub struct RunOptions {
     pub scale: Option<u32>,
     /// `--scale N` was given: the window opens at exactly the picture's size.
     pub exact_window: bool,
+    /// `--record-input FILE`: record the next game session's buttons.
+    pub record_input: Option<PathBuf>,
 }
 
 pub struct App {
@@ -408,7 +428,7 @@ impl App {
             (None, PictureSize::Fixed(n)) => Some(n),
             (None, PictureSize::Largest) => None,
         };
-        let opts = RunOptions { fullspeed: cli.fullspeed, exit_after: cli.exit_after, scale, exact_window: cli.scale.is_some() };
+        let opts = RunOptions { fullspeed: cli.fullspeed, exit_after: cli.exit_after, scale, exact_window: cli.scale.is_some(), record_input: cli.record_input.clone() };
         let keymap = settings.to_keymap();
         let keymap_p2 = settings.to_keymap_p2();
         let padmap = settings.to_padmap();
@@ -528,6 +548,12 @@ impl App {
         let mut s = Session::new(rom, self.settings.audio, self.settings.audio_device.as_deref(), self.settings.volume)?;
         s.autosave_frames = self.settings.autosave_frames;
         s.four_score = self.settings.four_score;
+        if let Some(p) = self.opts.record_input.take() {
+            if s.nes.save_data().is_some_and(|d| d.iter().any(|&b| b != 0)) {
+                eprintln!("record-input: this game has a battery save; the harness replays from blank RAM");
+            }
+            s.recorder = Some(crate::record::Recorder::new(p));
+        }
         s.set_rewind_seconds(self.settings.rewind_seconds);
         self.title_is_library = false;
         self.slot_cursor = s.slots.latest().map(|m| m.slot).unwrap_or(1);
