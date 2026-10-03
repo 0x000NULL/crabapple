@@ -569,6 +569,8 @@ pub struct App {
     pub bench: BenchScreen,
     pub library: Library,
     library_screen: LibraryScreen,
+    /// The games played most recently (the library's RECENT tab).
+    recent: crate::recent::Recent,
     /// The window title names the game; in the library it is set once.
     title_is_library: bool,
     pub settings: Settings,
@@ -622,6 +624,7 @@ impl App {
             bench: BenchScreen::new(),
             library,
             library_screen: LibraryScreen::new(),
+            recent: crate::recent::Recent::load(Self::cache_dir().map(|d| d.join("recent.toml"))),
             title_is_library: false,
             settings,
             settings_path,
@@ -634,6 +637,9 @@ impl App {
             step: false,
             pad_pause: crate::input::PadPause::default(),
         };
+        app.library_screen.set_tab(app.settings.library_tab);
+        app.library_screen.set_favourites(&app.settings.favourites);
+        app.library_screen.set_recent(&app.recent.paths());
         if let Some(rom) = &cli.rom {
             app.start_game(rom, cli.slot.is_none())?;
             app.library_screen.select(rom);
@@ -694,6 +700,21 @@ impl App {
                 Err(e) => eprintln!("cannot start {}: {e:#}", p.display()),
             },
             LibraryOutcome::OpenStates(p) => self.open_states(Back::Library, Some(&p)),
+            LibraryOutcome::ToggleFavourite(p) => {
+                let favs = &mut self.settings.favourites;
+                match favs.iter().position(|f| *f == p) {
+                    Some(i) => {
+                        favs.remove(i);
+                    }
+                    None => favs.push(p),
+                }
+                self.library_screen.set_favourites(&self.settings.favourites);
+                self.save_settings();
+            }
+            LibraryOutcome::TabChanged(t) => {
+                self.settings.library_tab = t;
+                self.save_settings();
+            }
             LibraryOutcome::OpenFolder(p) => Self::open_folder(&p),
             LibraryOutcome::OpenSettings => {
                 self.open_settings(Back::Library);
@@ -742,6 +763,8 @@ impl App {
             s.recorder = Some(crate::record::Recorder::new(p));
         }
         s.set_rewind_seconds(self.settings.rewind_seconds);
+        self.recent.touch(rom, crate::slots::now_secs());
+        self.library_screen.set_recent(&self.recent.paths());
         if offer_resume {
             s.offer_resume(self.settings.resume);
         }

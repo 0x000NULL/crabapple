@@ -29,6 +29,7 @@ mod ntsc;
 mod overlay;
 mod pinned;
 mod pixels;
+mod recent;
 mod record;
 mod render_tests;
 mod rewind;

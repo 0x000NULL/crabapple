@@ -22,11 +22,14 @@ pub const NOW: i64 = 1_790_856_000;
 const PINS: &[(&str, u64)] = &[
     ("bench-idle", 0xC7A45A874E2949E1),
     ("bench-running", 0xAD46BC72E9D9DE9F),
-    ("library", 0x170B1ED6A3785896),
-    ("library-960", 0xAE4616028A48B69C),
-    ("library-empty", 0x14FB75CC207D535D),
-    ("library-empty-nofolder", 0xF2C93A38DD219B40),
-    ("library-unreadable", 0x140017A2BB736550),
+    ("library", 0xDFFB8FE9442C1175),
+    ("library-960", 0x17A7EB0D9BCF53B2),
+    ("library-empty", 0x2C130AFA83B6560D),
+    ("library-empty-nofolder", 0x2EB72C681750E6AF),
+    ("library-favourites", 0x850D52628D3DA7FF),
+    ("library-favourites-none", 0x893BF23CE521B20E),
+    ("library-recent", 0x51501AADFB3AF468),
+    ("library-unreadable", 0x46A83938C759280B),
     ("overlay-cheats", 0xCAA78295D9B24C51),
     ("overlay-cheats-add", 0x21A0EC1793C29010),
     ("overlay-entry", 0x56151C878F7F5443),
@@ -266,6 +269,7 @@ library_folders = [
     "C:/Games",
     "D:/Emulation/NES",
 ]
+library_tab = "all"
 pacing = "audio_clocked"
 picture = "largest"
 pixel_aspect = "square"

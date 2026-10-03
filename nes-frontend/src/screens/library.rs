@@ -17,6 +17,11 @@
 //! also Play and Eject). While Find has focus all characters go to it, and only
 //! Enter plays.
 //!
+//! Tabs (in the head, left of Find): ALL, RECENT (newest first) and FAVOURITES (starred games,
+//! alphabetical). F4 / Shift+F4 or a pad's shoulder buttons turn them, a click picks one; F5 or
+//! a pad's Y stars the selection. The console slot keeps the last-played game on ALL and RECENT,
+//! and on FAVOURITES only when it is starred. Find filters within the tab.
+//!
 //! Empty library (Strawberry's board 05, in Crabapple's colours and name): the case shows three
 //! rows of dashed placeholders (the console slot says CRABAPPLE, the next cell says where to put
 //! games), the television has a Crabapple cartridge behind it and the mark on its screen, and the
@@ -25,6 +30,7 @@
 #![allow(dead_code)]
 
 use crate::library::{Art, Library, LibraryEntry};
+use crate::settings::LibraryTab;
 use crate::overlay::Overlay;
 use crate::brand;
 use crate::ui::canvas::{Clip, Canvas};
@@ -52,6 +58,10 @@ pub enum LibraryOutcome {
     OpenFolder(PathBuf),
     /// Open the Settings manual (empty library).
     OpenSettings,
+    /// Star or unstar this game.
+    ToggleFavourite(PathBuf),
+    /// Another tab was chosen (remembered in the settings).
+    TabChanged(LibraryTab),
     Quit,
 }
 
@@ -124,6 +134,7 @@ const GAP_MAX: f32 = 24.0;
 const STRIP_W: usize = comp::CART_ART_W as usize;
 const SHADOW_PAD: f32 = 26.0;
 const FIND_W: f32 = 226.0;
+const TAB_GAP: f32 = 24.0;
 
 /// Where everything goes for a window size and a number of cells (slot + cartridges).
 #[derive(Clone, Copy, Debug)]
@@ -276,6 +287,10 @@ pub struct LibraryScreen {
     settings_btn: Option<Rect>,
     find_rect: Rect,
     case_rect: Rect,
+    tab: LibraryTab,
+    favourites: Vec<PathBuf>,
+    recent: Vec<PathBuf>,
+    tab_rects: Vec<(Rect, LibraryTab)>,
     // render caches
     handheld: Drawing,
     case_cache: Option<(u32, u32, Pixmap)>,
@@ -324,6 +339,10 @@ impl LibraryScreen {
             settings_btn: None,
             find_rect: Rect::default(),
             case_rect: Rect::default(),
+            tab: LibraryTab::All,
+            favourites: Vec::new(),
+            recent: Vec::new(),
+            tab_rects: Vec::new(),
             handheld: drawings::parse(crate::brand::TV_LIBRARY),
             case_cache: None,
             strips: HashMap::new(),
@@ -347,6 +366,33 @@ impl LibraryScreen {
     /// Tests: pretend the last render had `n` columns.
     pub fn set_columns(&mut self, n: usize) {
         self.cols = n.max(1);
+    }
+
+    pub fn tab(&self) -> LibraryTab {
+        self.tab
+    }
+
+    pub fn set_tab(&mut self, tab: LibraryTab) {
+        if self.tab != tab {
+            self.tab = tab;
+            self.scroll = 0.0;
+            self.scroll_target = 0.0;
+            self.reveal = true;
+        }
+    }
+
+    /// The starred games.
+    pub fn set_favourites(&mut self, favourites: &[PathBuf]) {
+        self.favourites = favourites.to_vec();
+    }
+
+    /// The games played most recently, newest first.
+    pub fn set_recent(&mut self, recent: &[PathBuf]) {
+        self.recent = recent.to_vec();
+    }
+
+    fn is_favourite(&self, p: &Path) -> bool {
+        self.favourites.iter().any(|f| f == p)
     }
 
     /// Select a game by path (e.g. the one given on the command line).
@@ -378,12 +424,39 @@ impl LibraryScreen {
     }
 
     fn grid(&self, lib: &Library) -> Grid {
-        let console_path = self.console_path(lib);
+        let mut console_path = self.console_path(lib);
+        if self.tab == LibraryTab::Favourites && console_path.as_deref().is_some_and(|p| !self.is_favourite(p)) {
+            console_path = None;
+        }
         let entries = lib.entries();
         let console = console_path.and_then(|p| entries.iter().position(|e| e.path == p));
         let q = self.find.to_lowercase();
-        let carts = entries.iter().enumerate().filter(|(i, e)| Some(*i) != console && matches_find(e, &q)).map(|(i, _)| i).collect();
+        let keep = |i: usize, e: &LibraryEntry| Some(i) != console && matches_find(e, &q);
+        let carts = match self.tab {
+            LibraryTab::All => entries.iter().enumerate().filter(|(i, e)| keep(*i, e)).map(|(i, _)| i).collect(),
+            LibraryTab::Recent => self
+                .recent
+                .iter()
+                .filter_map(|p| entries.iter().position(|e| e.path == *p))
+                .filter(|&i| keep(i, &entries[i]))
+                .collect(),
+            LibraryTab::Favourites => {
+                entries.iter().enumerate().filter(|(i, e)| keep(*i, e) && self.is_favourite(&e.path)).map(|(i, _)| i).collect()
+            }
+        };
         Grid { console, carts }
+    }
+
+    /// A tab with nothing on it (the library itself is not empty): what to say instead.
+    fn tab_hint(&self, lib: &Library, grid: &Grid) -> Option<&'static str> {
+        if self.tab == LibraryTab::All || !grid.carts.is_empty() || !self.find.is_empty() || empty_state(lib).is_some() {
+            return None;
+        }
+        // two short lines fit the cell
+        Some(match self.tab {
+            LibraryTab::Recent => "Games you play appear here.",
+            _ => "Press F5 to star a game.",
+        })
     }
 
     fn selected_entry<'a>(&self, lib: &'a Library) -> Option<&'a LibraryEntry> {
@@ -436,6 +509,35 @@ impl LibraryScreen {
             let first = lib.last_played().or_else(|| lib.entries().first().map(|e| e.path.clone()));
             if let Some(p) = first {
                 self.select_path(p);
+            }
+        }
+
+        // --- tabs and stars ---
+        let shift = input.is_down(Key::LeftShift) || input.is_down(Key::RightShift);
+        let mut turn = 0;
+        if input.pressed(Key::F4) {
+            turn = if shift { -1 } else { 1 };
+        }
+        if input.pad_buttons.contains(&gilrs::Button::LeftTrigger) {
+            turn = -1;
+        }
+        if input.pad_buttons.contains(&gilrs::Button::RightTrigger) {
+            turn = 1;
+        }
+        let clicked_tab = if input.clicked { self.tab_rects.iter().find(|(r, _)| r.contains(input.mouse)).map(|(_, t)| *t) } else { None };
+        let new_tab = clicked_tab.or((turn != 0).then(|| self.tab.step(turn)));
+        if let Some(t) = new_tab.filter(|t| *t != self.tab) {
+            self.set_tab(t);
+            let grid = self.grid(lib);
+            if self.sel_cell(&grid, lib).is_none() {
+                let cell = if grid.console.is_some() || grid.carts.is_empty() { 0 } else { 1 };
+                self.select_cell(&grid, lib, cell);
+            }
+            return LibraryOutcome::TabChanged(t);
+        }
+        if input.pressed(Key::F5) || input.pad_buttons.contains(&gilrs::Button::North) {
+            if let Some(p) = self.selected.clone().filter(|p| lib.entry(p).is_some()) {
+                return LibraryOutcome::ToggleFavourite(p);
             }
         }
 
@@ -610,7 +712,13 @@ impl LibraryScreen {
         let (w, h) = (cv.width(), cv.height());
         let grid = self.grid(lib);
         // an empty case keeps the board's three rows of placeholders (columns follow the width)
-        let n_cells = if empty_state(lib).is_some() { geometry(w, h, 1).cols * EMPTY_ROWS } else { grid.len() };
+        let n_cells = if empty_state(lib).is_some() {
+            geometry(w, h, 1).cols * EMPTY_ROWS
+        } else if self.tab_hint(lib, &grid).is_some() {
+            2
+        } else {
+            grid.len()
+        };
         let g = geometry(w, h, n_cells);
         self.cols = g.cols;
         self.max_scroll = g.max_scroll;
@@ -645,7 +753,7 @@ impl LibraryScreen {
             }
             None => widgets::foot(
                 cv,
-                &[(&["↑", "↓", "←", "→"], "Choose"), (&["Z"], "Play"), (&["X"], "Eject"), (&["F3"], "Resume last state"), (&["F2"], "Save states")],
+                &[(&["↑", "↓", "←", "→"], "Choose"), (&["Z"], "Play"), (&["X"], "Eject"), (&["F3"], "Resume"), (&["F2"], "States"), (&["F4"], "Tab"), (&["F5"], "Star")],
                 Some(back),
                 pal,
             ),
@@ -672,9 +780,32 @@ impl LibraryScreen {
         if lib.is_scanning() {
             ctx.push_str(" · scanning");
         }
-        widgets::head(cv, "01", "Library", Some(&ctx), None, pal);
         let w = cv.width();
         let fx = w - lay::MARGIN - FIND_W;
+        // the tabs, right-aligned before Find, as `widgets::tabs` draws them
+        let on = Style::interface_bold(fnt::INTERFACE_BODY).color(pal.fg);
+        let off = Style::interface_bold(fnt::INTERFACE_BODY).color(pal.fg2);
+        let widths: Vec<f32> = LibraryTab::ALL.iter().map(|t| cv.measure(t.label(), &on)).collect();
+        let mut tx = fx - 32.0 - widths.iter().sum::<f32>() - TAB_GAP * (widths.len() - 1) as f32;
+        let tabs_x = tx;
+        let ty = (lay::HEAD_H - lay::HEAD_RULE - on.size * 1.2) / 2.0 + 1.0;
+        let x = widgets::head(cv, "01", "Library", None, None, pal);
+        let num = Style::display(fnt::DISPLAY_HEAD_NUMBER);
+        let (asc, _, _) = cv.fonts.line_metrics(num.face, num.size);
+        let baseline = (lay::HEAD_H - lay::HEAD_RULE) / 2.0 + asc * 0.36;
+        let st = Style::label().color(pal.fg2);
+        let ctx = cv.fonts.ellipsize_middle(&st, &ctx, (tabs_x - 24.0 - x).max(0.0));
+        cv.text_baseline(x, baseline - 1.0, &ctx, &st);
+        self.tab_rects.clear();
+        for (t, tw) in LibraryTab::ALL.iter().zip(&widths) {
+            let active = *t == self.tab;
+            cv.text(tx, ty, t.label(), if active { &on } else { &off });
+            if active {
+                cv.fill_rect(tx, lay::HEAD_H - lay::HEAD_RULE, *tw, 2.5, pal.spot);
+            }
+            self.tab_rects.push((Rect::new(tx - 6.0, 0.0, tw + 12.0, lay::HEAD_H), *t));
+            tx += tw + TAB_GAP;
+        }
         widgets::underline_field(cv, fx, 20.0, FIND_W, "FIND", &self.find, "Title or code", self.find_focus, pal);
         self.find_rect = Rect::new(fx, 10.0, FIND_W, 36.0);
     }
@@ -748,9 +879,15 @@ impl LibraryScreen {
             let off = comp::CART_HOVER_LIFT * ease;
             let strip = self.strips.get(&e.path).map(|(_, s)| s.as_slice());
             draw_cart(cv, Rect::new(r.x, r.y - off, r.w, r.h), e, strip, selected, off, pal);
+            if self.is_favourite(&e.path) {
+                draw_star(cv, r.x + r.w - 13.0, r.y - off + comp::CART_LABEL_INSET[0] / 2.0, pal.spot);
+            }
             if let Some(vis) = r.intersect(&g.viewport) {
                 hits.push((vis, e.path.clone()));
             }
+        }
+        if let Some(hint) = self.tab_hint(lib, grid) {
+            draw_empty_cell(cv, g.cell_rect(1, self.scroll), Some(hint), pal);
         }
         cv.set_clip(None);
         self.hits = hits;
@@ -1095,6 +1232,25 @@ fn draw_cart(cv: &mut Canvas, r: Rect, e: &LibraryEntry, strip: Option<&[u8]>, s
     cv.text(tx, lab.y + lab.h - 14.0, &line, &code);
 }
 
+/// A five-pointed star (the seeds of the cut apple) centred on (cx, cy): a starred game.
+fn draw_star(cv: &mut Canvas, cx: f32, cy: f32, c: Rgb) {
+    let mut pb = tiny_skia::PathBuilder::new();
+    for k in 0..10 {
+        let r = if k % 2 == 0 { 6.0 } else { 2.6 };
+        let a = std::f32::consts::PI * (k as f32 / 5.0) - std::f32::consts::FRAC_PI_2;
+        let (x, y) = (cx + r * a.cos(), cy + r * a.sin());
+        if k == 0 {
+            pb.move_to(x, y);
+        } else {
+            pb.line_to(x, y);
+        }
+    }
+    pb.close();
+    if let Some(path) = pb.finish() {
+        cv.fill_path(&path, c, Transform::identity());
+    }
+}
+
 /// Alternating 2 px stripes in the grip recess near the top edge.
 fn draw_grip(cv: &mut Canvas, r: Rect) {
     let gx = r.x + comp::CART_GRIP_INSET;
@@ -1278,6 +1434,62 @@ mod tests {
         s.set_columns(4);
         s.update(&act(&[Action::Down]), &lib);
         assert_eq!(sel_title(&s, &lib), "Echo");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn titles(s: &LibraryScreen, lib: &Library) -> (Option<String>, Vec<String>) {
+        let g = s.grid(lib);
+        let t = |i: usize| lib.entries()[i].title.clone();
+        (g.console.map(t), g.carts.iter().map(|&i| t(i)).collect())
+    }
+
+    #[test]
+    fn tabs_filter_and_order_the_grid() {
+        let dir = temp("tabs");
+        let mut lib = lib_with(&dir, |_| {});
+        let p = |t: &str| dir.join(format!("{t}.nes"));
+        lib.mark_played_at(&p("Echo"), 100);
+        let mut s = screen();
+        s.set_recent(&[p("Echo"), p("Golf"), p("Gone"), p("Alpha")]);
+        s.set_favourites(&[p("Golf"), p("Bravo")]);
+        assert_eq!(titles(&s, &lib).1.len(), 6, "ALL: everything but the console");
+        s.set_tab(LibraryTab::Recent);
+        assert_eq!(titles(&s, &lib), (Some("Echo".into()), vec!["Golf".into(), "Alpha".into()]), "newest first, missing files skipped");
+        s.set_tab(LibraryTab::Favourites);
+        assert_eq!(titles(&s, &lib), (None, vec!["Bravo".into(), "Golf".into()]), "alphabetical; the console only when starred");
+        s.set_favourites(&[p("Golf"), p("Bravo"), p("Echo")]);
+        assert_eq!(titles(&s, &lib).0.as_deref(), Some("Echo"));
+        s.update(&typed("gol"), &lib);
+        assert_eq!(titles(&s, &lib).1, vec!["Golf".to_string()], "Find within the tab");
+        s.update(&key(Key::Escape), &lib);
+        s.set_favourites(&[]);
+        let grid = s.grid(&lib);
+        assert_eq!(s.tab_hint(&lib, &grid), Some("Press F5 to star a game."));
+        s.set_tab(LibraryTab::All);
+        let grid = s.grid(&lib);
+        assert_eq!(s.tab_hint(&lib, &grid), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn f4_turns_the_tabs_and_f5_stars() {
+        let dir = temp("tabkeys");
+        let lib = lib_with(&dir, |_| {});
+        let p = |t: &str| dir.join(format!("{t}.nes"));
+        let mut s = screen();
+        s.set_recent(&[p("Delta")]);
+        s.update(&UiInput::default(), &lib);
+        assert_eq!(sel_title(&s, &lib), "Alpha");
+        assert_eq!(s.update(&key(Key::F4), &lib), LibraryOutcome::TabChanged(LibraryTab::Recent));
+        assert_eq!(sel_title(&s, &lib), "Delta", "the selection moves onto the tab");
+        let shift_f4 = UiInput { pressed: vec![Key::F4], down: vec![Key::LeftShift, Key::F4], ..UiInput::default() };
+        assert_eq!(s.update(&shift_f4, &lib), LibraryOutcome::TabChanged(LibraryTab::All));
+        assert_eq!(s.update(&shift_f4, &lib), LibraryOutcome::TabChanged(LibraryTab::Favourites), "wraps");
+        let rb = UiInput { pad_buttons: vec![gilrs::Button::RightTrigger], ..UiInput::default() };
+        assert_eq!(s.update(&rb, &lib), LibraryOutcome::TabChanged(LibraryTab::All));
+        assert_eq!(s.update(&key(Key::F5), &lib), LibraryOutcome::ToggleFavourite(p("Delta")));
+        let y = UiInput { pad_buttons: vec![gilrs::Button::North], ..UiInput::default() };
+        assert_eq!(s.update(&y, &lib), LibraryOutcome::ToggleFavourite(p("Delta")));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -1600,6 +1812,22 @@ mod tests {
         s.update(&UiInput::default(), &lib);
         s.render(&mut cv, &lib);
         crate::pinned::check_canvas("library-unreadable", &cv);
+        // RECENT, FAVOURITES with stars, and a FAVOURITES tab with nothing starred
+        let p = |t: &str, c: &str| dir.join(format!("{t} {c}.zip"));
+        s.set_recent(&[p("The Legend of Zelda", "3FE272FB"), p("Metroid", "A2C89CB9"), p("Castlevania", "856114C8")]);
+        s.set_favourites(&[p("Metroid", "A2C89CB9"), p("Mega Man 2", "0FCFC04D"), p("The Legend of Zelda", "3FE272FB")]);
+        s.select(&p("Metroid", "A2C89CB9"));
+        for (name, tab) in [("library-recent", LibraryTab::Recent), ("library-favourites", LibraryTab::Favourites)] {
+            s.set_tab(tab);
+            s.update(&UiInput::default(), &lib);
+            s.render(&mut cv, &lib);
+            crate::pinned::check_canvas(name, &cv);
+        }
+        s.set_favourites(&[]);
+        s.update(&UiInput::default(), &lib);
+        s.render(&mut cv, &lib);
+        crate::pinned::check_canvas("library-favourites-none", &cv);
+        s.set_tab(LibraryTab::All);
         let empty = Library::from_entries(vec![PathBuf::from("Games")], Vec::new());
         let mut s2 = screen();
         s2.update(&UiInput::default(), &empty);

@@ -114,6 +114,34 @@ pub enum AudioMode {
     Off,
 }
 
+/// The library's tabs.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LibraryTab {
+    #[default]
+    All,
+    Recent,
+    Favourites,
+}
+
+impl LibraryTab {
+    pub const ALL: [LibraryTab; 3] = [LibraryTab::All, LibraryTab::Recent, LibraryTab::Favourites];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            LibraryTab::All => "All",
+            LibraryTab::Recent => "Recent",
+            LibraryTab::Favourites => "Favourites",
+        }
+    }
+
+    /// The next tab (`step` 1) or the previous one (-1), wrapping.
+    pub fn step(self, step: i32) -> LibraryTab {
+        let i = Self::ALL.iter().position(|t| *t == self).unwrap_or(0) as i32;
+        Self::ALL[(i + step).rem_euclid(Self::ALL.len() as i32) as usize]
+    }
+}
+
 /// Quitting mid-game keeps the place (`<rom>.s9.state`); what the next start does with it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -257,6 +285,10 @@ pub struct Settings {
     pub run_ahead: u8,
     /// Resume where the last session quit.
     pub resume: ResumeMode,
+    /// The library tab last shown, and the starred games.
+    pub library_tab: LibraryTab,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub favourites: Vec<PathBuf>,
     /// Remembered window size.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub window: Option<(u32, u32)>,
@@ -292,6 +324,8 @@ impl Default for Settings {
             rewind_seconds: 10,
             run_ahead: 0,
             resume: ResumeMode::Ask,
+            library_tab: LibraryTab::All,
+            favourites: Vec::new(),
             window: None,
             extra: Hidden::default(),
             cli: Hidden::default(),
@@ -300,7 +334,7 @@ impl Default for Settings {
 }
 
 /// Every key this version writes.
-const KNOWN_KEYS: [&str; 22] = [
+const KNOWN_KEYS: [&str; 24] = [
     "picture",
     "filter",
     "crop_overscan",
@@ -322,6 +356,8 @@ const KNOWN_KEYS: [&str; 22] = [
     "rewind_seconds",
     "run_ahead",
     "resume",
+    "library_tab",
+    "favourites",
     "window",
 ];
 
@@ -365,6 +401,8 @@ impl Settings {
         field!(rewind_seconds);
         field!(run_ahead);
         field!(resume);
+        field!(library_tab);
+        field!(favourites);
         field!(window);
         s.volume = s.volume.min(10);
         s.autosave_frames = s.autosave_frames.max(1);
@@ -694,6 +732,7 @@ mod tests {
         s.audio_device = Some("x".into());
         s.window = Some((1, 2));
         s.gamepad_ports = vec!["x".into()];
+        s.favourites = vec!["x.nes".into()];
         let t = toml::Table::try_from(&s).unwrap();
         let mut keys: Vec<&str> = t.keys().map(String::as_str).collect();
         keys.sort();
