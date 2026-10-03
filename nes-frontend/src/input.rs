@@ -86,6 +86,38 @@ pub const GAMEPAD_MAP: &[(Button, u16)] = &[
     (Button::DPadRight, RIGHT),
 ];
 
+/// How long SELECT+START must be held to open the pause menu from a pad.
+pub const PAD_PAUSE_HOLD: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// The controller route to the pause menu (the Fruit Basket couch convention, shared with
+/// Strawberry and ps2emu): the Guide button, or SELECT+START held for [`PAD_PAUSE_HOLD`]. The hold
+/// fires once; both buttons must be released before it can fire again. The game still sees them.
+#[derive(Debug, Default)]
+pub struct PadPause {
+    held_since: Option<std::time::Instant>,
+    fired: bool,
+}
+
+impl PadPause {
+    /// `pad_pressed`: pad buttons that went down this frame; `mask`: player 1's NES buttons held
+    /// now. True when the pause menu should toggle.
+    pub fn update(&mut self, pad_pressed: &[Button], mask: u8, now: std::time::Instant) -> bool {
+        let combo = Buttons::SELECT | Buttons::START;
+        let mut toggle = pad_pressed.contains(&Button::Mode);
+        if mask & combo == combo {
+            let since = *self.held_since.get_or_insert(now);
+            if !self.fired && now.duration_since(since) >= PAD_PAUSE_HOLD {
+                self.fired = true;
+                toggle = true;
+            }
+        } else {
+            self.held_since = None;
+            self.fired = false;
+        }
+        toggle
+    }
+}
+
 /// Drop simultaneous opposite directions (possible when keyboard and pad disagree); real
 /// hardware cannot report them and some games misbehave. (The core masks them too.)
 pub fn sanitize(mask: u16) -> u16 {
@@ -101,6 +133,24 @@ pub fn sanitize(mask: u16) -> u16 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn pad_pause_is_guide_or_a_one_second_select_start_hold() {
+        use std::time::{Duration, Instant};
+        let t0 = Instant::now();
+        let at = |ms: u64| t0 + Duration::from_millis(ms);
+        let combo = Buttons::SELECT | Buttons::START;
+        let mut p = super::PadPause::default();
+        assert!(p.update(&[Button::Mode], 0, at(0)), "Guide toggles at once");
+        assert!(!p.update(&[], 0, at(16)));
+        assert!(!p.update(&[], combo, at(100)));
+        assert!(!p.update(&[], combo | Buttons::A, at(1099)));
+        assert!(p.update(&[], combo, at(1100)), "a 1 s hold fires");
+        assert!(!p.update(&[], combo, at(3000)), "once per hold");
+        assert!(!p.update(&[], Buttons::START, at(3016)));
+        assert!(!p.update(&[], combo, at(3600)));
+        assert!(p.update(&[], combo, at(4600)), "release, then hold again");
+    }
+
     use super::*;
 
     const R: &MenuRoles = &NES_BUTTONS.roles;

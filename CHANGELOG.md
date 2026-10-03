@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Couch mode for the Fruit Basket launcher: `--slot N` starts the ROM from save-state slot N
+  (1-8; an empty or unreadable slot boots normally), `--fullscreen` opens a borderless window at
+  the display size for that run, `--exit-on-quit` makes the pause menu's QUIT exit with code 0,
+  and a gamepad opens the pause menu with Guide or SELECT+START held for one second. The same
+  set as Strawberry's.
+
 ## v0.9.0 — 2026-10-03
 
 The first release: Windows and Linux packages (macOS waits on a runner).

@@ -25,6 +25,9 @@ toml = "0.8"
 serde = { version = "1", features = ["derive"] }
 png = "0.17"
 
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging"] }
+
 [dev-dependencies]
 basket-ui = { git = "https://github.com/0x000NULL/fruit-basket", tag = "v0.1.0", features = ["testing"] }
 xxhash-rust = { version = "0.8", features = ["xxh3"] }

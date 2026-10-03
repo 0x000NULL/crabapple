@@ -59,6 +59,22 @@ impl Shape {
     }
 }
 
+/// The primary display's size in pixels.
+#[cfg(windows)]
+pub fn display_size() -> Option<(usize, usize)> {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSCREEN, SM_CYSCREEN};
+    // SAFETY: GetSystemMetrics takes an index and has no other preconditions.
+    let (w, h) = unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) };
+    (w > 0 && h > 0).then_some((w as usize, h as usize))
+}
+
+/// The primary display's size: not available through minifb off Windows, so `--fullscreen`
+/// falls back to a borderless window of the remembered size there.
+#[cfg(not(windows))]
+pub fn display_size() -> Option<(usize, usize)> {
+    None
+}
+
 /// The frame pixel under window point `m`, for a picture of `size` at `scale` whose top-left
 /// is `origin` (the inverse of `Video::present_game`'s letterbox); `None` off the picture.
 pub fn window_to_nes(m: (f32, f32), origin: (i32, i32), size: (u32, u32), scale: u32, shape: Shape) -> Option<(i32, i32)> {
@@ -233,7 +249,20 @@ pub struct Video {
 impl Video {
     /// Open a resizable window of `w` x `h` client pixels.
     pub fn new(title: &str, w: usize, h: usize) -> Result<Self> {
-        let opts = WindowOptions { resize: true, scale: Scale::X1, scale_mode: ScaleMode::Stretch, ..WindowOptions::default() };
+        Self::open(title, w, h, false)
+    }
+
+    /// `--fullscreen`: a borderless window covering the display at its top-left corner (the
+    /// display size where the platform reports it, else `w` x `h`).
+    pub fn new_fullscreen(title: &str, w: usize, h: usize) -> Result<Self> {
+        let (dw, dh) = display_size().unwrap_or((w, h));
+        let mut v = Self::open(title, dw, dh, true)?;
+        v.window.set_position(0, 0);
+        Ok(v)
+    }
+
+    fn open(title: &str, w: usize, h: usize, borderless: bool) -> Result<Self> {
+        let opts = WindowOptions { resize: !borderless, borderless, title: !borderless, scale: Scale::X1, scale_mode: ScaleMode::Stretch, ..WindowOptions::default() };
         let mut window = Window::new(title, w, h, opts).map_err(|e| anyhow!("creating window: {e}"))?;
         // minifb rate-limits update() to 250 fps by default; pacing is ours.
         window.set_target_fps(0);

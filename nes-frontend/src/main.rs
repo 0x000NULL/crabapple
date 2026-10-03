@@ -112,10 +112,15 @@ fn run(cli: &Cli) -> Result<()> {
     if app.session.is_none() {
         println!("library: {} folder(s)", app.library.folders().len());
     }
-    let mut video = window::Video::new(&title, w, h)?;
+    let mut video = if cli.fullscreen {
+        window::Video::new_fullscreen(&title, w, h)?
+    } else {
+        window::Video::new(&title, w, h)?
+    };
     video.set_brand_icon(app::App::cache_dir().as_deref());
     app.apply_video(&mut video);
-    println!("window: {w}x{h}");
+    let (vw, vh) = video.size();
+    println!("window: {vw}x{vh}{}", if cli.fullscreen { " (fullscreen)" } else { "" });
     let mut pads = basket_app::pads::Gamepads::new(app.settings.ports());
 
     while video.is_open() && !app.quit {

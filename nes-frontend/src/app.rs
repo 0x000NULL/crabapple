@@ -324,6 +324,21 @@ impl Session {
         Ok(())
     }
 
+    /// `--slot N`: load `slot` into the freshly booted machine. A failed load leaves the boot
+    /// untouched (the core swaps in the decoded state only on success), so play goes on from it.
+    pub fn load_start_slot(&mut self, slot: u8) -> bool {
+        match self.load_slot(slot) {
+            Ok(()) => {
+                println!("loaded slot {slot}");
+                true
+            }
+            Err(e) => {
+                eprintln!("error: slot {slot}: {e}; starting from a fresh boot");
+                false
+            }
+        }
+    }
+
     pub fn load_slot(&mut self, slot: u8) -> Result<(), slots::SlotError> {
         let meta = NES_SLOTS.load(&mut Machine(&mut self.nes), &self.rom, slot)?;
         self.slots.set(meta);
@@ -380,6 +395,10 @@ pub struct RunOptions {
     pub exact_window: bool,
     /// `--record-input FILE`: record the next game session's buttons.
     pub record_input: Option<PathBuf>,
+    /// `--fullscreen`: borderless at the display size for this run (the window size isn't saved).
+    pub fullscreen: bool,
+    /// `--exit-on-quit`: the pause menu's QUIT ends the program instead of opening the library.
+    pub exit_on_quit: bool,
 }
 
 pub struct App {
@@ -413,6 +432,7 @@ pub struct App {
     states_rom: Option<(PathBuf, String, SlotSet)>,
     /// Frame step requested while paused (N).
     step: bool,
+    pad_pause: crate::input::PadPause,
 }
 
 /// The folder name under the user's config and cache dirs.
@@ -428,7 +448,7 @@ impl App {
             (None, PictureSize::Fixed(n)) => Some(n),
             (None, PictureSize::Largest) => None,
         };
-        let opts = RunOptions { fullspeed: cli.fullspeed, exit_after: cli.exit_after, scale, exact_window: cli.scale.is_some(), record_input: cli.record_input.clone() };
+        let opts = RunOptions { fullspeed: cli.fullspeed, exit_after: cli.exit_after, scale, exact_window: cli.scale.is_some(), record_input: cli.record_input.clone(), fullscreen: cli.fullscreen, exit_on_quit: cli.exit_on_quit };
         let keymap = settings.to_keymap();
         let keymap_p2 = settings.to_keymap_p2();
         let padmap = settings.to_padmap();
@@ -460,10 +480,17 @@ impl App {
             states: None,
             states_rom: None,
             step: false,
+            pad_pause: crate::input::PadPause::default(),
         };
         if let Some(rom) = &cli.rom {
             app.start_game(rom)?;
             app.library_screen.select(rom);
+            if let Some(n) = cli.slot {
+                app.slot_cursor = n;
+                if let Some(s) = app.session.as_mut() {
+                    s.load_start_slot(n);
+                }
+            }
         }
         Ok(app)
     }
@@ -890,8 +917,12 @@ impl App {
     }
 
     fn update_game(&mut self, input: &UiInput, video: &Video) -> Result<()> {
-        let hotkeys: Vec<Hotkey> = self.hotkeys.pressed(input);
+        let mut hotkeys: Vec<Hotkey> = self.hotkeys.pressed(input);
         let now = Instant::now();
+        // the controller route to the pause menu: Guide, or SELECT+START held 1 s
+        if self.pad_pause.update(&input.pad_buttons, input.game_mask as u8, now) && !hotkeys.contains(&Hotkey::Pause) {
+            hotkeys.push(Hotkey::Pause);
+        }
         let slot = self.slot_cursor;
         let Some(s) = self.session.as_mut() else { return Ok(()) };
 
@@ -957,6 +988,9 @@ impl App {
                 }
                 Outcome::Quit => {
                     self.end_game();
+                    if self.opts.exit_on_quit {
+                        self.quit = true;
+                    }
                     return Ok(());
                 }
             }
@@ -1148,7 +1182,7 @@ impl App {
 
     /// Final save flush, remembered window size and the exit statistics line.
     pub fn shutdown(&mut self, window: (usize, usize)) {
-        if !self.opts.exact_window {
+        if !self.opts.exact_window && !self.opts.fullscreen {
             self.settings.window = Some((window.0 as u32, window.1 as u32));
             self.save_settings();
         }
@@ -1178,6 +1212,27 @@ mod tests {
     fn titles_come_from_the_file_name() {
         assert_eq!(game_title(Path::new("C:/Games/Super Mario Bros. (World).nes")), "Super Mario Bros.");
         assert_eq!(game_title(Path::new("nestest.nes")), "nestest");
+    }
+
+    #[test]
+    fn start_slot_loads_a_saved_state_and_an_empty_one_keeps_the_boot() {
+        let dir = std::env::temp_dir().join(format!("crabapple-slot-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let rom = dir.join("Loop (USA).nes");
+        std::fs::write(&rom, crate::glue::tests::test_rom(false)).unwrap();
+        let mut s = Session::new(&rom, AudioMode::Off, None, 10).unwrap();
+        assert!(!s.load_start_slot(4), "empty slot");
+        assert_eq!(s.nes.bus.ppu.frame, 0, "the boot is untouched");
+        for _ in 0..30 {
+            s.step();
+        }
+        s.save_slot(4).unwrap();
+        let frame = s.nes.bus.ppu.frame;
+        let mut fresh = Session::new(&rom, AudioMode::Off, None, 10).unwrap();
+        assert!(fresh.load_start_slot(4));
+        assert_eq!(fresh.nes.bus.ppu.frame, frame, "booted from slot 4");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

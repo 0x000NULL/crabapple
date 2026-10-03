@@ -22,7 +22,13 @@ paste the path and press Enter), or give it on the command line:
 crabapple --library "D:\Games\NES"
 crabapple "D:\Games\NES\Some Game (USA).zip"   # play straight away (.nes, or a .zip holding one)
 crabapple --scale 3 "Some Game.nes"            # a fixed 3x picture in a window that size
+crabapple --slot 2 "Some Game.nes"             # start from save-state slot 2 (1-8)
+crabapple --fullscreen --exit-on-quit "Some Game.nes"   # for launchers and the couch
 ```
+
+`--fullscreen` is a borderless window covering the display, for that run only (nothing is
+saved; off Windows it uses the remembered window size). `--exit-on-quit` makes the pause menu's
+QUIT close the program instead of opening the library.
 
 ## Keys (defaults, rebindable in Settings)
 
@@ -39,6 +45,7 @@ new key or pad button. The first gamepad plays as player 1 and the second as pla
 | Key | Action |
 |---|---|
 | Esc or P | pause menu (resume, save/load slot, reset, settings, bench, quit) |
+| Guide, or Select+Start held 1 s (gamepad) | pause menu, so a controller alone can reach QUIT |
 | Tab (hold) | fast-forward (the speed limit is in Settings) |
 | Backspace (hold) | rewind (how many seconds is set in *Settings › Saves*; 0 turns it off) |
 | F1 / F3 | save / load the current state slot |
