@@ -1,0 +1,8 @@
+# Famicom Jump II freezes on a black screen when it boots with WRAM zeroed (nesdev wiki, mapper
+# 153); a soft reset then always starts it. Press RESET once, then START at the title.
+steps = [
+  { frame = 120, press = "RESET" },
+  { frame = 128, release = "RESET" },
+  { frame = 400, press = "START" },
+  { frame = 408, release = "START" },
+]

@@ -125,7 +125,8 @@ impl More {
             }
             // 32 KiB-banked.
             77 => self.prg[0] as usize * 4 + slot,
-            _ => slot.min(last), // 13, 184, 185: fixed
+            // 13, 184, 185: fixed; a 16 KiB PRG mirrors into $C000 (NROM-128 style)
+            _ => slot % (last + 1),
         }
     }
 
@@ -201,12 +202,15 @@ impl More {
         self.b.chr_bank(size, bank, addr)
     }
 
-    /// CNROM copy protection (185). The wiki's fallback "works with all known games": CHR reads
-    /// fail for the first two $2007 reads after reset, then succeed. The NES 2.0 submapper
-    /// values (4-7 = enabling chip-select value) are not used, because Bird Week's check
-    /// contradicts its header's submapper 7 (see docs/COMPAT.md).
+    /// CNROM copy protection (185). NES 2.0 submappers 4-7 name the chip-select value (bits 0-1
+    /// of the latch) that enables CHR-ROM; any other value disables it. Submapper 0 uses the
+    /// wiki's fallback, which works with all known games: CHR reads fail for the first two
+    /// reads after reset, then succeed.
     fn chr_enabled(&self) -> bool {
-        self.reg[2] >= 2
+        match self.sub {
+            4..=7 => self.reg[0] & 3 == self.sub - 4,
+            _ => self.reg[2] >= 2,
+        }
     }
 
     fn mmc3_clock(&mut self) {
@@ -392,11 +396,13 @@ impl More {
                 _ => {}
             },
             76 | 88 | 95 | 154 => {
+                // 154: the one-screen latch takes bit 6 of every write to $8000-$FFFF, not
+                // just the 108's bank-select register
+                if self.id == 154 {
+                    self.b.mirroring = if v & 0x40 != 0 { Mirroring::SingleHigh } else { Mirroring::SingleLow };
+                }
                 if addr & 0xE001 == 0x8000 {
                     self.reg[0] = v & 7;
-                    if self.id == 154 {
-                        self.b.mirroring = if v & 0x40 != 0 { Mirroring::SingleHigh } else { Mirroring::SingleLow };
-                    }
                 } else if addr & 0xE001 == 0x8001 {
                     let r = self.reg[0] as usize;
                     match (self.id, r) {

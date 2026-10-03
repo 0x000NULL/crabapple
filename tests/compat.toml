@@ -158,3 +158,27 @@ frames = 1800
 input_file = "tests/inputs/start-menus.toml"
 golden = "0e2291a9cc4b75e3"
 note = "M6 MMC3: World 1 map with status bar"
+
+[[rom]]
+path = "Games/Devil Man (Japan).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/start-menus.toml"
+golden = "66feac4e828ebb9a"
+note = "Mapper 154: city stage with status bar (one-screen latch on every $8000-$FFFF write)"
+
+[[rom]]
+path = "Games/Bird Week (Japan).zip"
+check = "none"
+frames = 1800
+input_file = "tests/inputs/start-menus.toml"
+golden = "18327b2580fc632f"
+note = "Mapper 185 submapper 7: gameplay (16 KiB PRG mirrored at $C000; CHR enabled by chip-select 3)"
+
+[[rom]]
+path = "Games/Famicom Jump II - Saikyou no 7 Nin (Japan).zip"
+check = "none"
+frames = 1200
+input_file = "tests/inputs/famicom-jump-2-reset.toml"
+golden = "8b2b87d3454bc219"
+note = "Mapper 153: title after the soft reset the game needs when WRAM powers up zeroed (as on hardware, per the wiki)"
