@@ -210,7 +210,9 @@ browses it; switching a cheat on copies it into the game's own list.
 its ADD CODE fields take keys as text, ignoring the menu's A/B and the hotkeys.
 `recent.rs` keeps `<cache>/crabapple/recent.toml` for the library's Recent tab. Favourites and
 the last tab are settings.
-Command-line couch flags: `--slot N` (`Session::load_start_slot`), `--fullscreen`
+Command-line couch flags: `--slot N` (`Session::load_start_slot`), `--no-resume`
+(`Cli::offers_resume` is false, so `App::start_game` skips `Session::offer_resume`; the `.s9`
+file is left as it is), `--fullscreen`
 (`Video::new_fullscreen`, display size from `GetSystemMetrics` on Windows; the window size is
 not saved) and `--exit-on-quit` (pause-menu QUIT sets `App::quit`).
 

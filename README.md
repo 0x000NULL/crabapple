@@ -105,7 +105,7 @@ and F5 (or a pad's Y) stars the selected game.
   chip's analogue state is not part of a save state.
 - **Resume** (Settings › Saves: ask, always, off): quitting mid-game keeps your place. The next
   time the game starts from the library, it asks RESUME / START OVER over the picture where you
-  stopped, or resumes straight away. `--slot N` and the library's Resume skip it.
+  stopped, or resumes straight away. `--slot N`, `--no-resume` and the library's Resume skip it.
 - **Cheats** (pause menu › CHEATS): Game Genie codes, 6 or 8 letters, or raw `AAAA:VV` and
   `AAAA?CC:VV`. A raw code on RAM ($0000-$1FFF) or work RAM ($6000-$7FFF) holds that byte, and
   `+` chains several codes into one cheat. A switches a code on or off, SELECT twice deletes
@@ -125,7 +125,8 @@ and F5 (or a pad's Y) stars the selected game.
   on = true
   ```
 
-For launchers and the couch: `--slot N` starts from save-state slot N (1-8), `--fullscreen`
+For launchers and the couch: `--slot N` starts from save-state slot N (1-8), `--no-resume`
+starts from power-on without offering the resume point (which is kept), `--fullscreen`
 opens a borderless window at the display size for that run, and `--exit-on-quit` makes the
 pause menu's QUIT close the program. `--record-input FILE` writes the session's buttons as an
 input script that `nes-test --input` replays.

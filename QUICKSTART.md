@@ -24,6 +24,7 @@ crabapple --library "D:\Games\NES"
 crabapple "D:\Games\NES\Some Game (USA).zip"   # play straight away (.nes, or a .zip holding one)
 crabapple --scale 3 "Some Game.nes"            # a fixed 3x picture in a window that size
 crabapple --slot 2 "Some Game.nes"             # start from save-state slot 2 (1-8)
+crabapple --no-resume "Some Game.nes"          # start fresh, without the resume point
 crabapple --fullscreen --exit-on-quit "Some Game.nes"   # for launchers and the couch
 ```
 
@@ -79,7 +80,7 @@ resets, state loads and restarts.
 
 - **Resume** (*Settings › Saves*): quitting mid-game keeps your place. The next time you start
   the game from the library, it asks RESUME / START OVER, or (set to Always) resumes straight
-  away. `--slot N` skips it.
+  away. `--slot N` and `--no-resume` skip it; the resume point is kept until the next quit.
 - **Run-ahead** (*Settings › Sound & timing*): 1 or 2 frames makes the game answer your buttons
   sooner, at the cost of running each frame twice or three times. VRC7 games' music may click.
 

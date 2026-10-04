@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## v0.11.0 — 2026-10-03
 
+Start fresh and save pictures for the Fruit Basket launcher.
+
+- `--no-resume` starts the ROM from power-on without the resume point, whatever Settings ›
+  Resume says. The `<rom>.s9.state` file is kept, so a later plain start can still resume;
+  quitting this run replaces it as usual. The launcher's Start fresh uses it.
+- Release packages come with a `<package>.sha256` beside each one.
 - Save pictures for the Fruit Basket launcher: every save state also writes its picture as
   `<rom>.s<N>.png` beside `<rom>.s<N>.state` (deleting the state deletes it), and every title
   capture is copied to `<cache dir>/crabapple/covers/<rom stem>.png`. On fruit-basket v0.3.0.

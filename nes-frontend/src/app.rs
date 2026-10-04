@@ -676,7 +676,7 @@ impl App {
         app.library_screen.set_favourites(&app.settings.favourites);
         app.library_screen.set_recent(&app.recent.paths());
         if let Some(rom) = &cli.rom {
-            app.start_game(rom, cli.slot.is_none())?;
+            app.start_game(rom, cli.offers_resume())?;
             app.library_screen.select(rom);
             if let Some(n) = cli.slot {
                 app.slot_cursor = n;

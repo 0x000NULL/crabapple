@@ -47,6 +47,10 @@ pub struct Cli {
     /// Start the ROM from save-state slot N (1-8); an empty or unreadable slot boots normally.
     #[arg(long, value_name = "N", requires = "rom", value_parser = clap::value_parser!(u8).range(1..=8))]
     pub slot: Option<u8>,
+    /// Start the ROM from power-on, without the resume point, whatever Settings › Resume says.
+    /// The resume point is kept; quitting this run replaces it as usual.
+    #[arg(long, requires = "rom")]
+    pub no_resume: bool,
     /// Borderless window covering the display, for this run only (nothing is saved).
     #[arg(long, conflicts_with = "scale")]
     pub fullscreen: bool,
@@ -87,6 +91,14 @@ pub struct Cli {
     pub record_input: Option<PathBuf>,
 }
 
+impl Cli {
+    /// The command-line ROM picks up where the last session quit (per Settings › Resume): not
+    /// when it starts from a slot, nor with `--no-resume`.
+    pub fn offers_resume(&self) -> bool {
+        self.slot.is_none() && !self.no_resume
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -109,6 +121,17 @@ mod tests {
             assert!(Cli::try_parse_from(["crabapple", "--slot", bad, "game.nes"]).is_err(), "--slot {bad}");
         }
         assert!(Cli::try_parse_from(["crabapple", "--slot", "2"]).is_err());
+    }
+
+    #[test]
+    fn no_resume_needs_a_rom_and_turns_the_resume_offer_off() {
+        assert!(Cli::try_parse_from(["crabapple", "game.nes"]).unwrap().offers_resume());
+        let cli = Cli::try_parse_from(["crabapple", "game.nes", "--no-resume"]).unwrap();
+        assert!(cli.no_resume && !cli.offers_resume());
+        assert!(!Cli::try_parse_from(["crabapple", "--slot", "2", "game.nes"]).unwrap().offers_resume());
+        let cli = Cli::try_parse_from(["crabapple", "game.nes", "--no-resume", "--fullscreen", "--exit-on-quit"]).unwrap();
+        assert!(cli.fullscreen && cli.exit_on_quit && !cli.offers_resume());
+        assert!(Cli::try_parse_from(["crabapple", "--no-resume"]).is_err());
     }
 
     #[test]
