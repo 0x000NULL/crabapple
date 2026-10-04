@@ -26,7 +26,8 @@ Where it stands:
   where you left off, Recent and Favourites tabs in the library, an NTSC composite filter, the
   Zapper on the mouse, the Four Score, and PAL colours for PAL games.
 
-Packages for Windows and Linux are on the GitHub release page (the latest is v0.12.0).
+Packages for Windows and Linux are on the GitHub release page (the latest is v0.12.0); macOS
+packages (x64 and arm64) start with the next release.
 `QUICKSTART.md` covers running the player. `PROGRESS.md` gives the current state,
 `docs/COMPAT.md` lists every test ROM and title with its result, and `docs/library-compat.md`
 has the library sweep.
