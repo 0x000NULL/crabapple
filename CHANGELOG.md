@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `nes-ffi`: the C ABI for the Fruit Basket iOS app (fruit-basket-ios `docs/CORE-ABI.md` v1,
+  `fb_nes_*`), an rlib on nes-core alone. RGBA8888 frames through the region's palette, 48 kHz
+  audio in a 200 ms ring, save states, battery RAM, Zapper and cheats; NULL- and panic-safe.
+  Builds for `aarch64-apple-ios` and `aarch64-apple-ios-sim`.
+- The generated 2C02 palette moved from nes-test to `nes_core::palette` so nes-ffi can use it
+  without clap or zip; `nes_test::palette` re-exports it and every render is unchanged.
 - Release packages for macOS, x64 and arm64, from the next tag on.
 - release.yml takes `workflow_dispatch`: a manual run builds every package and uploads them as
   workflow artifacts; only a `v*` tag publishes a GitHub release.

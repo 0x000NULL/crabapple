@@ -4,6 +4,8 @@
 //! Each colour is a square wave over 12 subcarrier phases between a low and a high level; hue 0
 //! is a flat high level, hue $D a flat low level, $E/$F black. Emphasis attenuates the phases
 //! belonging to its colour. The 12 samples are demodulated to YIQ and converted to sRGB.
+//!
+//! Pure computation with no dependencies, so the harness, the frontend and nes-ffi share it.
 
 const LOW: [f64; 4] = [0.228, 0.312, 0.552, 0.880];
 const HIGH: [f64; 4] = [0.616, 0.840, 1.100, 1.100];
@@ -79,8 +81,8 @@ pub fn table() -> Vec<[u8; 3]> {
 
 /// The table for a region. The PAL and Dendy PPUs (2C07 and clones) swap the red and green
 /// emphasis bits of PPUMASK.
-pub fn table_for(region: nes_core::Region) -> Vec<[u8; 3]> {
-    if region == nes_core::Region::Ntsc {
+pub fn table_for(region: crate::Region) -> Vec<[u8; 3]> {
+    if region == crate::Region::Ntsc {
         return table();
     }
     (0..512u16)
@@ -99,7 +101,7 @@ mod tests {
     #[test]
     fn pal_swaps_red_green_emphasis() {
         let ntsc = table();
-        let pal = table_for(nes_core::Region::Pal);
+        let pal = table_for(crate::Region::Pal);
         assert_eq!(pal[0x20 | 1 << 6], ntsc[0x20 | 2 << 6]);
         assert_eq!(pal[0x20 | 4 << 6], ntsc[0x20 | 4 << 6]);
     }

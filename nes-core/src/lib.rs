@@ -9,6 +9,7 @@ pub mod cpu;
 pub mod input;
 pub mod mappers;
 pub mod nes;
+pub mod palette;
 pub mod ppu;
 pub mod state;
 pub mod timing;

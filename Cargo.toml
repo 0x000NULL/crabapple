@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["nes-core", "nes-test", "nes-frontend"]
+members = ["nes-core", "nes-test", "nes-frontend", "nes-ffi"]
 
 [workspace.package]
 version = "0.12.0"

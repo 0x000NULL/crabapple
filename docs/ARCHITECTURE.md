@@ -61,7 +61,7 @@ Bus-level details from the test ROMs:
 
 The frame buffer is 256 × 240 `u16`: a 6-bit palette index (grayscale already applied) plus the
 three emphasis bits in bits 6-8. The core never produces RGB. The 512-entry colour table is
-generated from the documented composite signal levels (`nes-test/src/palette.rs`). The
+generated from the documented composite signal levels (`nes-core/src/palette.rs`). The
 frontend's NTSC filter (`nes-frontend/src/ntsc.rs`) re-encodes the same levels at 8 samples per
 dot. It uses the colour-subcarrier phase the PPU tracks from power-on (`Nes::video_phase`), then
 decodes them to YIQ. On a flat field it reproduces the palette exactly.

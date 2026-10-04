@@ -4,7 +4,7 @@ pub mod checks;
 pub mod golden;
 pub mod input_script;
 pub mod nestest;
-pub mod palette;
+pub use nes_core::palette;
 
 use anyhow::{anyhow, Context, Result};
 use nes_core::{Nes, Options, Region, SCREEN_H, SCREEN_W};

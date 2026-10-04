@@ -948,6 +948,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nes-ffi"
+version = "0.12.0"
+dependencies = [
+ "nes-core",
+]
+
+[[package]]
 name = "nes-frontend"
 version = "0.12.0"
 dependencies = [
