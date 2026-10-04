@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Release packages for macOS, x64 and arm64, from the next tag on.
+- release.yml takes `workflow_dispatch`: a manual run builds every package and uploads them as
+  workflow artifacts; only a `v*` tag publishes a GitHub release.
+
 ## v0.12.0 — 2026-10-03
 
 The Fruit Basket dependency refresh: fruit-basket v0.4.0, edition 2024, Rust 1.89.
