@@ -8,6 +8,9 @@
   Builds for `aarch64-apple-ios` and `aarch64-apple-ios-sim`.
 - The generated 2C02 palette moved from nes-test to `nes_core::palette` so nes-ffi can use it
   without clap or zip; `nes_test::palette` re-exports it and every render is unchanged.
+- The Fruit Basket iOS app pins nes-ffi at 6f71cbb (TestFlight build 20261004.2122). Any
+  `fb_nes_*` or `FbStatus`/`FbInfo` change needs a CORE-ABI version bump agreed with
+  fruit-basket-ios, and a `NESS` state-version bump breaks iOS save states (docs/ARCHITECTURE.md).
 - Release packages for macOS, x64 and arm64, from the next tag on.
 - release.yml takes `workflow_dispatch`: a manual run builds every package and uploads them as
   workflow artifacts; only a `v*` tag publishes a GitHub release.
