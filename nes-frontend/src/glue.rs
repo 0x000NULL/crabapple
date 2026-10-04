@@ -38,6 +38,10 @@ impl Snapshot for Machine<'_> {
     fn picture(&self) -> &[u16] {
         self.0.framebuffer()
     }
+    /// The slot's `.png` for the Fruit Basket launcher: the frame through the 2C02 palette.
+    fn picture_rgb(&self) -> Option<Vec<u8>> {
+        Some(crate::pixels::frame_rgb(self.0.framebuffer()))
+    }
 }
 
 impl SaveRam for Machine<'_> {
@@ -273,6 +277,10 @@ pub mod tests {
         assert_eq!(meta.core_ver, nes_core::STATE_VERSION);
         assert_eq!(meta.frame_full, nes.framebuffer().to_vec());
         assert_eq!(slot_path(&rom, 2).file_name().unwrap(), "game.s2.state");
+        // the launcher's picture beside it: the same frame, as the screen shows it
+        let pic = read_png(&rom.with_file_name("game.s2.png")).expect("slot picture");
+        assert_eq!((pic.w, pic.h), (SCREEN_W, SCREEN_H));
+        assert_eq!(pic.rgb, crate::pixels::frame_rgb(nes.framebuffer()));
         for _ in 0..5 {
             nes.run_frame();
         }

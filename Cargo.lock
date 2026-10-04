@@ -139,8 +139,8 @@ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
 name = "basket-app"
-version = "0.1.0"
-source = "git+https://github.com/0x000NULL/fruit-basket?tag=v0.1.0#486f6611504bea2d91c46d5cc6293a21f303e91f"
+version = "0.3.0"
+source = "git+https://github.com/0x000NULL/fruit-basket?tag=v0.3.0#cf8dce7b9dc9f2b048d5370e5d13ebde829cba01"
 dependencies = [
  "anyhow",
  "basket-ui",
@@ -156,16 +156,16 @@ dependencies = [
 
 [[package]]
 name = "basket-build"
-version = "0.1.0"
-source = "git+https://github.com/0x000NULL/fruit-basket?tag=v0.1.0#486f6611504bea2d91c46d5cc6293a21f303e91f"
+version = "0.3.0"
+source = "git+https://github.com/0x000NULL/fruit-basket?tag=v0.3.0#cf8dce7b9dc9f2b048d5370e5d13ebde829cba01"
 dependencies = [
  "winresource",
 ]
 
 [[package]]
 name = "basket-ui"
-version = "0.1.0"
-source = "git+https://github.com/0x000NULL/fruit-basket?tag=v0.1.0#486f6611504bea2d91c46d5cc6293a21f303e91f"
+version = "0.3.0"
+source = "git+https://github.com/0x000NULL/fruit-basket?tag=v0.3.0#cf8dce7b9dc9f2b048d5370e5d13ebde829cba01"
 dependencies = [
  "anyhow",
  "chrono",

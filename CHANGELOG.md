@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Save pictures for the Fruit Basket launcher: every save state also writes its picture as
+  `<rom>.s<N>.png` beside `<rom>.s<N>.state` (deleting the state deletes it), and every title
+  capture is copied to `<cache dir>/crabapple/covers/<rom stem>.png`. On fruit-basket v0.3.0.
+
 ## v0.10.0 — 2026-10-03
 
 The player release: cheats with a built-in list, run-ahead, resume, library tabs and couch mode.

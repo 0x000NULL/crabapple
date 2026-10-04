@@ -62,7 +62,8 @@ The player is the Fruit Basket frontend Strawberry uses (the shared
 title-screen labels, the game on a dark letterbox at whole-number scales, a pause menu drawn in
 the picture, eight save-state slots per game, settings laid out as a manual, and a developer
 bench. Battery saves go to `<rom>.sav`, states to `<rom>.s1.state` … `.s8.state`, the resume
-point to `<rom>.s9.state` and Game Genie codes to `<rom>.cheats.toml`, all beside the ROM.
+point to `<rom>.s9.state` (each state with its picture as `<rom>.s<N>.png`) and Game Genie
+codes to `<rom>.cheats.toml`, all beside the ROM.
 Settings live in `<config dir>/crabapple/settings.toml`.
 
 | Player 1 | Player 2 | NES |

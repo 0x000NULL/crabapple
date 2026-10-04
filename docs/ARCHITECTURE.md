@@ -146,7 +146,7 @@ saves and loads one state per frame.
 
 ## Frontend
 
-`nes-frontend` (bin `crabapple`) is Strawberry's frontend on the shared fruit-basket v0.1.0
+`nes-frontend` (bin `crabapple`) is Strawberry's frontend on the shared fruit-basket v0.3.0
 crates: `basket-ui` (tokens, canvas, text, widgets, drawings, mark, fmt, input) and
 `basket-app` (audio, pacing, saves, slots, prefs, library, pads, icon); `build.rs` embeds
 `docs/branding/icons/crabapple.ico` through `basket-build`. `main.rs` imports them under
@@ -172,10 +172,13 @@ seams between the generic half and the NES half:
 - `glue::Machine<'a>(&'a mut Nes)` implements `SaveRam` (battery PRG-RAM to `<rom>.sav`) and
   `Snapshot`; `glue::NES_SLOTS` is the slot format: magic `NESL`, `STATE_VERSION`, a 256x240
   picture of texels, then `Nes::save_state()`, in `<rom stem>.s<N>.state` (eight slots).
+  `Snapshot::picture_rgb` also gives the frame through `pixels::frame_rgb`, so every save writes
+  `<rom stem>.s<N>.png` beside the state for the Fruit Basket launcher (deleted with it).
 - `glue::NesPlatform` is the library's console: `.nes` / `.zip`, `Cartridge::parse` plus
   `mappers::build` (an unsupported board is listed as unreadable), code = CRC32 as 8 hex digits,
   save `battery` / `none`, the title from the file name, slot art, and title captures run
-  headless for 600 frames into `<cache dir>/crabapple/captures/`.
+  headless for 600 frames into `<cache dir>/crabapple/captures/`; basket-app copies each one to
+  `<cache dir>/crabapple/covers/<rom stem>.png`, the launcher's `art` path.
 - Pacing: `Nes::bus.timing.fps(region)` (60.0988 Hz NTSC) with basket-app's audio-clocked
   period (+-2 % from the ring's fill) at the APU's 48 kHz.
 - Branding: `brand.rs` holds the mark (`docs/branding/logo/crabapple-mark.svg` through
