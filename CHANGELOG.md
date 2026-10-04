@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- The workspace is on Rust edition 2024 (local rustc 1.99).
+- `zip` 2 → 8 for `.zip` ROMs (read only: the flate2 decoder, no compressor). A test launches
+  a No-Intro style `.zip` and checks that its `.sav`, `.s<N>.state`, `.s<N>.png` and cover are
+  all named by the zip's stem, ready for the launcher's `archives .zip`.
+- `scripts/site-data.py` writes the Fruit Basket site files: the Windows nightly zip with its
+  `.sha256` and `NIGHTLY`, and `compat.txt` from `tests/compat.toml` and the library sweep.
+- release.yml: the macOS rows are written out, commented until the Mac has a crabapple runner.
+
 ## v0.11.0 — 2026-10-03
 
 Start fresh and save pictures for the Fruit Basket launcher.

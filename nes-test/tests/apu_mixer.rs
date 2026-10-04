@@ -29,7 +29,7 @@ fn apu_mixer_cancels() {
         let mut pcm = Vec::new();
         run_and_check_capture(&mut nes, 1800, &InputScript::default(), Check::None, None, Some(&mut pcm)).unwrap();
         let rms = windows(&pcm, nes.audio_rate() as usize / 5);
-        let loud: Vec<usize> = rms.iter().enumerate().filter(|(_, &r)| r > 1000.0).map(|(i, _)| i).collect();
+        let loud: Vec<usize> = rms.iter().enumerate().filter(|&(_, &r)| r > 1000.0).map(|(i, _)| i).collect();
         // Two beeps: the first loud run and the next loud run after a gap.
         let Some(&first) = loud.first() else {
             failures.push(format!("{name}: no beep found"));

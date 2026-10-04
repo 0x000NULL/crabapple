@@ -4,7 +4,7 @@ members = ["nes-core", "nes-test", "nes-frontend"]
 
 [workspace.package]
 version = "0.11.0"
-edition = "2021"
+edition = "2024"
 license = "MIT"
 authors = ["Ethan Aldrich"]
 

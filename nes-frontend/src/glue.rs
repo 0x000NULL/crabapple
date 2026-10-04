@@ -307,4 +307,34 @@ pub mod tests {
         assert_eq!((abbrev_save("battery"), abbrev_save("none"), abbrev_save("??")), ("BATT", "NONE", "NONE"));
         assert_eq!(save_name("battery"), "battery save");
     }
+
+    /// A No-Intro style `.zip` launched as `{rom}`: it loads, and the save, the slot files, the
+    /// launcher's slot picture and its cover are all named by the zip's stem.
+    #[test]
+    fn a_zipped_rom_names_everything_by_its_stem() {
+        use std::io::Write;
+        let dir = temp_dir("zip-stem");
+        let rom = dir.join("Super Mario Bros. (World).zip");
+        let mut zw = zip::ZipWriter::new(fs::File::create(&rom).unwrap());
+        let opts = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        zw.start_file("Super Mario Bros. (World).nes", opts).unwrap();
+        zw.write_all(&test_rom(true)).unwrap();
+        zw.finish().unwrap();
+        let mut nes = nes_test::build_nes(&rom, None).expect("the .nes inside the zip");
+        nes.run_frame();
+        NES_SLOTS.save(&Machine(&mut nes), &rom, 2, 1).unwrap();
+        let name = |p: PathBuf| p.file_name().unwrap().to_string_lossy().into_owned();
+        assert_eq!(name(slot_path(&rom, 2)), "Super Mario Bros. (World).s2.state");
+        assert!(dir.join("Super Mario Bros. (World).s2.state").is_file());
+        assert!(dir.join("Super Mario Bros. (World).s2.png").is_file(), "the slot picture");
+        assert_eq!(name(nes_test::save_path_for(&rom)), "Super Mario Bros. (World).sav");
+        let captures = dir.join("cache").join("captures");
+        let cover = crate::library::capture::cover_path(&captures, &rom);
+        assert_eq!(cover, dir.join("cache").join("covers").join("Super Mario Bros. (World).png"));
+        let capture = captures.join("title.png");
+        NesPlatform.capture_title(&rom, &capture).expect("title capture of the zip");
+        crate::library::capture::write_cover(&captures, &rom, &capture);
+        assert!(cover.is_file(), "the cover");
+        let _ = fs::remove_dir_all(&dir);
+    }
 }
