@@ -146,7 +146,7 @@ saves and loads one state per frame.
 
 ## Frontend
 
-`nes-frontend` (bin `crabapple`) is Strawberry's frontend on the shared fruit-basket v0.3.0
+`nes-frontend` (bin `crabapple`) is Strawberry's frontend on the shared fruit-basket v0.4.0
 crates: `basket-ui` (tokens, canvas, text, widgets, drawings, mark, fmt, input) and
 `basket-app` (audio, pacing, saves, slots, prefs, library, pads, icon); `build.rs` embeds
 `docs/branding/icons/crabapple.ico` through `basket-build`. `main.rs` imports them under

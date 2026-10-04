@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
+rust-version.workspace = true
 description = "Crabapple's NES / Famicom emulator core: 2A03 CPU, 2C02 PPU, APU, mappers, iNES / NES 2.0 loader. No I/O dependencies."
 
 [dependencies]

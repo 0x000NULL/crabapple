@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## v0.12.0 — 2026-10-03
 
+The Fruit Basket dependency refresh: fruit-basket v0.4.0, edition 2024, Rust 1.89.
+
+- On fruit-basket v0.4.0, with minifb 0.29, tiny-skia 0.12, png 0.18, toml 1 and dirs 7 to
+  match it (gilrs stays 0.11). Nothing the player does changes: settings files read and write
+  the same, and save states from v0.11.0 load.
+- `rust-version = "1.89"`, the minimum every Fruit Basket repo declares; resolver 3.
 - The workspace is on Rust edition 2024 (local rustc 1.99).
 - `zip` 2 → 8 for `.zip` ROMs (read only: the flate2 decoder, no compressor). A test launches
   a No-Intro style `.zip` and checks that its `.sav`, `.s<N>.state`, `.s<N>.png` and cover are

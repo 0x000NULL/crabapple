@@ -40,7 +40,7 @@ $env:NES_TESTS_DIR = "$PWD\tools\tests"
 cargo test --workspace
 ```
 
-Linux builds need the ALSA and udev headers (`libasound2-dev libudev-dev`).
+Rust 1.89 or later. Linux builds need the ALSA and udev headers (`libasound2-dev libudev-dev`).
 
 ## Running
 
@@ -137,7 +137,12 @@ input script that `nes-test --input` replays.
 
 - `nes-core`: the emulator. It has no I/O and no dependencies by default.
 - `nes-test`: the headless harness (`nes-test` CLI and the `cargo test` ROM driver).
-- `nes-frontend`: the `crabapple` player, on the fruit-basket crates.
+- `nes-frontend`: the `crabapple` player, on the fruit-basket crates (v0.4.0).
+
+The docs shared by every Fruit Basket emulator are in
+[fruit-basket/docs](https://github.com/0x000NULL/fruit-basket/tree/main/docs): ECOSYSTEM (how
+the fruits and the launcher fit together), LAUNCHER-CONTRACT (the flags and files the launcher
+relies on), RELEASING and DEPS (the dependency versions every fruit shares).
 
 ## Name and mark
 
