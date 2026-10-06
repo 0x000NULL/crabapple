@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## v0.12.1 — 2026-10-05
 
+- The shared UI crates update to fruit-basket v0.5.0 (a rumble API on gamepads and optional
+  library system tags; nothing Crabapple uses changes). The library re-reads each game once
+  after updating.
 - `nes-ffi`: the C ABI for the Fruit Basket iOS app (fruit-basket-ios `docs/CORE-ABI.md` v1,
   `fb_nes_*`), an rlib on nes-core alone. RGBA8888 frames through the region's palette, 48 kHz
   audio in a 200 ms ring, save states, battery RAM, Zapper and cheats; NULL- and panic-safe.
