@@ -8,8 +8,8 @@ System images aren't supported.
 ## Run it
 
 - **Windows**: unzip, then double-click `crabapple.exe` or run it from a terminal.
-- **macOS** (x64 and arm64 packages start with the release after v0.12.0; until then build
-  from source with `cargo build --release -p nes-frontend`): run `tar xzf crabapple-*.tar.gz`,
+- **macOS** (x64 and arm64 packages since v0.12.1; or build from source with
+  `cargo build --release -p nes-frontend`): run `tar xzf crabapple-*.tar.gz`,
   then `./crabapple`.
   - The binary isn't notarised, so the first launch may need *System Settings › Privacy &
     Security › Open Anyway*.

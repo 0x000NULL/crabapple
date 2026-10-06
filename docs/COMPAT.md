@@ -4,9 +4,9 @@ Every test ROM in `tests/golden.toml` and every title in `tests/compat.toml`, wi
 Each failure states its cause. CI runs the test-ROM suite on every push. "Screen" means the ROM
 reports only on screen: the frame was reviewed and its hash pinned.
 
-**Summary (2026-10-02):**
+**Summary (2026-10-06):**
 - Every CPU, PPU, APU, reset and MMC3 test ROM passes. sprdma_and_dmc_dma only prints a clock table (no reference), so it isn't scored.
-- AccuracyCoin 136/144.
+- AccuracyCoin 136/144 at the pinned 673ef55 (see AccuracyCoin below).
 - PAL APU 10/10.
 - The 19 milestone titles boot to gameplay, plus Devil Man, Bird Week and Famicom Jump II; 10 popular games and 2 more are played by scripts to checkpoints only input can reach (`docs/playthroughs.md`).
 - Library sweep: 1,293 / 1,393 moving; the 70 static ones were reviewed (`docs/library-compat.md`).
@@ -109,7 +109,8 @@ the table, and `scripts/accuracycoin_one.py "<name>"` runs one test through the 
 
 Pinned to AccuracyCoin 673ef55 (CI and `scripts/fetch-tests.ps1`). Upstream 9fc47e0 (2026-10-05)
 is not yet passed: its stricter "Misaligned OAM Behavior" fails with error code 4, and its 2 new tests
-are unscored. That is the next accuracy item (PROGRESS.md, next steps).
+are unscored. That is the next accuracy item, deferred until after the Android project (PROGRESS.md,
+next steps).
 
 | Test | Error | Cause |
 |---|---|---|

@@ -26,8 +26,8 @@ Where it stands:
   where you left off, Recent and Favourites tabs in the library, an NTSC composite filter, the
   Zapper on the mouse, the Four Score, and PAL colours for PAL games.
 
-Packages for Windows and Linux are on the GitHub release page (the latest is v0.12.0); macOS
-packages (x64 and arm64) start with the next release.
+Packages for Windows, Linux and macOS (x64 and arm64) are on the GitHub release page (the
+latest is v0.12.1).
 `QUICKSTART.md` covers running the player. `PROGRESS.md` gives the current state,
 `docs/COMPAT.md` lists every test ROM and title with its result, and `docs/library-compat.md`
 has the library sweep.
@@ -138,7 +138,7 @@ input script that `nes-test --input` replays.
 
 - `nes-core`: the emulator. It has no I/O and no dependencies by default.
 - `nes-test`: the headless harness (`nes-test` CLI and the `cargo test` ROM driver).
-- `nes-frontend`: the `crabapple` player, on the fruit-basket crates (v0.4.0).
+- `nes-frontend`: the `crabapple` player, on the fruit-basket crates (v0.5.0).
 
 The docs shared by every Fruit Basket emulator are in
 [fruit-basket/docs](https://github.com/0x000NULL/fruit-basket/tree/main/docs): ECOSYSTEM (how
