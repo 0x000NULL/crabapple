@@ -1,10 +1,13 @@
 # Changelog
 
-## v0.12.1 — 2026-10-05
+## v0.12.1 — 2026-10-06
 
 - The shared UI crates update to fruit-basket v0.5.0 (a rumble API on gamepads and optional
   library system tags; nothing Crabapple uses changes). The library re-reads each game once
   after updating.
+- The test ROM fetch (CI and `scripts/fetch-tests.ps1`) pins AccuracyCoin to 673ef55, the
+  commit `tests/accuracycoin.toml` was written against, so an upstream change can't silently move
+  the bar.
 - `nes-ffi`: the C ABI for the Fruit Basket iOS app (fruit-basket-ios `docs/CORE-ABI.md` v1,
   `fb_nes_*`), an rlib on nes-core alone. RGBA8888 frames through the region's palette, 48 kHz
   audio in a 200 ms ring, save states, battery RAM, Zapper and cheats; NULL- and panic-safe.

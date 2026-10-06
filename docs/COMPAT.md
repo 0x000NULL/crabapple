@@ -107,6 +107,10 @@ No commercial ROMs are present, so none of these boards has been checked against
 `nes-test/tests/accuracycoin.rs` against `tests/accuracycoin.toml`. `scripts/accuracycoin.py` prints
 the table, and `scripts/accuracycoin_one.py "<name>"` runs one test through the menu.
 
+Pinned to AccuracyCoin 673ef55 (CI and `scripts/fetch-tests.ps1`). Upstream 9fc47e0 (2026-10-05)
+is not yet passed: its stricter "Misaligned OAM Behavior" fails with error code 4, and its 2 new tests
+are unscored. That is the next accuracy item (PROGRESS.md, next steps).
+
 | Test | Error | Cause |
 |---|---|---|
 | OAM Corruption | 2 | not modelled: disabling rendering mid-scanline corrupts OAM |
