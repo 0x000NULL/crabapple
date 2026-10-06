@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- CI checks `nes-ffi` for `aarch64-linux-android`: the Fruit Basket Android app
+  (fruit-basket-android `rust/fbandroid`, pinned at 489e702) links it as well as iOS, so
+  `fb_nes_*` changes and `NESS` state-version bumps now affect both apps.
+
 ## v0.12.1 — 2026-10-06
 
 - The shared UI crates update to fruit-basket v0.5.0 (a rumble API on gamepads and optional

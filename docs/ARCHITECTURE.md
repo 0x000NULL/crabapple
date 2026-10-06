@@ -144,21 +144,24 @@ live machine. Saving serialises through a borrowed `StateRef`, the same bytes as
 `State` (a unit test holds them equal), so a save copies nothing it does not write. Run-ahead
 saves and loads one state per frame.
 
-## iOS C ABI
+## Mobile C ABI (iOS and Android)
 
 `nes-ffi` is an rlib exporting `fb_nes_*`, the contract in fruit-basket-ios
-`docs/CORE-ABI.md` (v1). The iOS app's one staticlib, `fruit-basket-ios/rust/fbcore`, depends
-on it by git rev next to Strawberry's `gba-ffi`. It depends on nes-core (`savestate`) alone, so
-it builds for `aarch64-apple-ios` and `aarch64-apple-ios-sim`. Each `run_frame` converts the
+`docs/CORE-ABI.md` (v1). Two apps link it by git rev, next to the other fruits' `*-ffi` crates:
+the iOS app's one staticlib, `fruit-basket-ios/rust/fbcore`, and its Android twin,
+`fruit-basket-android/rust/fbandroid` (JNI to Kotlin; pinned at 489e702 as of 2026-10-06). It
+depends on nes-core (`savestate`) alone, so it builds for `aarch64-apple-ios`,
+`aarch64-apple-ios-sim` and `aarch64-linux-android`; `ci.yml` runs `cargo check -p nes-ffi
+--target aarch64-linux-android` on every push (an rlib check, no NDK). Each `run_frame` converts the
 frame buffer to RGBA8888 through `nes_core::palette::table_for(region)`, and audio goes into a
 48 kHz ring capped at 200 ms.
 
 Stability rule:
 - Changing any `fb_nes_*` signature or its semantics needs a CORE-ABI version bump agreed with
-  the iOS repo. So does changing the Rust spelling of `FbStatus` or `FbInfo`, because fbcore
+  both app repos (iOS and Android). So does changing the Rust spelling of `FbStatus` or `FbInfo`, because fbcore
   const-asserts them against gba-ffi's.
-- Bumping the `NESS` state version (`STATE_VERSION`) makes iOS save states unloadable. The app
-  then falls back to the `.sav`, so treat it as a user-visible break there too.
+- Bumping the `NESS` state version (`STATE_VERSION`) makes save states unloadable in both apps.
+  They then fall back to the `.sav`, so treat it as a user-visible break there too.
 
 ## Frontend
 
