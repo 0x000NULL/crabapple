@@ -941,7 +941,7 @@ dependencies = [
 
 [[package]]
 name = "nes-core"
-version = "0.12.1"
+version = "1.0.0"
 dependencies = [
  "bincode",
  "serde",
@@ -949,14 +949,14 @@ dependencies = [
 
 [[package]]
 name = "nes-ffi"
-version = "0.12.1"
+version = "1.0.0"
 dependencies = [
  "nes-core",
 ]
 
 [[package]]
 name = "nes-frontend"
-version = "0.12.1"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "basket-app",
@@ -980,7 +980,7 @@ dependencies = [
 
 [[package]]
 name = "nes-test"
-version = "0.12.1"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "clap",

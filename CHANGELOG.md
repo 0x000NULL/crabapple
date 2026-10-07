@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## v1.0.0 — 2026-10-06
 
+- 1.0: the hand-play pass in the window, on the release build. SMB, The Legend of Zelda
+  and SMB3 play; rewind, the NTSC TV filter, run-ahead, Game Genie codes (`SXIOPO` in SMB),
+  RESUME / START OVER and the library's Favourites and Recent tabs all checked by hand. The
+  Zapper (Duck Hunt play-through) and the Four Score (unit test) are covered by automated tests
+  but were not hand-checked for this release.
+- No emulation changes since v0.12.1; save states and battery saves carry over.
 - CI checks `nes-ffi` for `aarch64-linux-android`: the Fruit Basket Android app
   (fruit-basket-android `rust/fbandroid`, pinned at 489e702) links it as well as iOS, so
   `fb_nes_*` changes and `NESS` state-version bumps now affect both apps.
