@@ -27,7 +27,7 @@ Where it stands:
   Zapper on the mouse, the Four Score, and PAL colours for PAL games.
 
 Packages for Windows, Linux and macOS (x64 and arm64) are on the GitHub release page (the
-latest is v0.12.1).
+latest is v1.0.0).
 `QUICKSTART.md` covers running the player. `PROGRESS.md` gives the current state,
 `docs/COMPAT.md` lists every test ROM and title with its result, and `docs/library-compat.md`
 has the library sweep.
