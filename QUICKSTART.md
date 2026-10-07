@@ -6,7 +6,7 @@ Game Genie cheats with a built-in cheat list, settings and a developer bench. No
 System images aren't supported.
 
 This covers v1.0.0 (2026-10-06), the first stable release; the packages are on the GitHub
-release page.
+release page, and the Fruit Basket launcher installs it from its feed.
 
 ## Run it
 
