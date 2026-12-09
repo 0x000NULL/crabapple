@@ -9,7 +9,7 @@
   but were not hand-checked for this release.
 - No emulation changes since v0.12.1; save states and battery saves carry over.
 - CI checks `nes-ffi` for `aarch64-linux-android`: the Fruit Basket Android app
-  (fruit-basket-android `rust/fbandroid`, pinned at 489e702) links it as well as iOS, so
+  (fruit-basket-android `rust/fbandroid`, pinned at 30d368e) links it as well as iOS, so
   `fb_nes_*` changes and `NESS` state-version bumps now affect both apps.
 
 ## v0.12.1 — 2026-10-06
@@ -26,7 +26,7 @@
   Builds for `aarch64-apple-ios` and `aarch64-apple-ios-sim`.
 - The generated 2C02 palette moved from nes-test to `nes_core::palette` so nes-ffi can use it
   without clap or zip; `nes_test::palette` re-exports it and every render is unchanged.
-- The Fruit Basket iOS app pins nes-ffi at 6f71cbb (TestFlight build 20261004.2122). Any
+- The Fruit Basket iOS app pins nes-ffi at 5b413f0 (TestFlight build 20261004.2122). Any
   `fb_nes_*` or `FbStatus`/`FbInfo` change needs a CORE-ABI version bump agreed with
   fruit-basket-ios, and a `NESS` state-version bump breaks iOS save states (docs/ARCHITECTURE.md).
 - Release packages for macOS, x64 and arm64, from the next tag on.

@@ -149,7 +149,7 @@ saves and loads one state per frame.
 `nes-ffi` is an rlib exporting `fb_nes_*`, the contract in fruit-basket-ios
 `docs/CORE-ABI.md` (v1). Two apps link it by git rev, next to the other fruits' `*-ffi` crates:
 the iOS app's one staticlib, `fruit-basket-ios/rust/fbcore`, and its Android twin,
-`fruit-basket-android/rust/fbandroid` (JNI to Kotlin). Both pin a1e3fab (v1.0.0) as of 2026-10-06. It
+`fruit-basket-android/rust/fbandroid` (JNI to Kotlin). Both pin 7891421 (v1.0.0) as of 2026-10-06. It
 depends on nes-core (`savestate`) alone, so it builds for `aarch64-apple-ios`,
 `aarch64-apple-ios-sim` and `aarch64-linux-android`; `ci.yml` runs `cargo check -p nes-ffi
 --target aarch64-linux-android` on every push (an rlib check, no NDK). Each `run_frame` converts the

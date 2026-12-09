@@ -28,7 +28,7 @@ Where it stands:
 
 Packages for Windows, Linux and macOS (x64 and arm64) are on the GitHub release page (the
 latest is v1.0.0, also in the Fruit Basket launcher's feed).
-`QUICKSTART.md` covers running the player. `PROGRESS.md` gives the current state,
+`QUICKSTART.md` covers running the player, `CONTRIBUTING.md` building, testing and the rules,
 `docs/COMPAT.md` lists every test ROM and title with its result, and `docs/library-compat.md`
 has the library sweep.
 
@@ -153,5 +153,6 @@ scales. See `docs/branding/`.
 
 ## Licence
 
-MIT. See `LICENSE`. The built-in cheat list is libretro-database's, under CC BY-SA 4.0: see
-`CHEATS-LICENSE.txt`.
+MIT (see `LICENSE`). The built-in cheat list is libretro-database's, under CC BY-SA 4.0: see
+`CHEATS-LICENSE.txt`. The Fruit Basket and Crabapple names, marks and icons are not covered by
+the MIT License; see `NOTICE`.

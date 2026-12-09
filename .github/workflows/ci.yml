@@ -1,0 +1,55 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: cargo test + test ROMs
+    # GitHub-hosted only: this repository is public and never uses self-hosted runners.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - name: System libraries (ALSA, udev) for the frontend's cpal and gilrs
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev
+      - name: Cache the test ROMs
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/nes-tests
+          key: nes-tests-${{ hashFiles('scripts/fetch-tests.ps1', '.github/workflows/ci.yml') }}
+      - name: Test ROMs (nes-test-roms, AccuracyCoin)
+        # Same sources as scripts/fetch-tests.ps1; the 1.2 GB SingleStepTests set is local-only.
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/nes-tests"
+          mkdir -p "$d"
+          [ -d "$d/nes-test-roms/.git" ] || git clone -q --depth 1 https://github.com/christopherpow/nes-test-roms.git "$d/nes-test-roms"
+          # AccuracyCoin is pinned to the commit tests/accuracycoin.toml was written against
+          # (also in scripts/fetch-tests.ps1); bump both when re-syncing the toml.
+          if [ ! -d "$d/AccuracyCoin/.git" ]; then
+            git init -q "$d/AccuracyCoin"
+            git -C "$d/AccuracyCoin" fetch -q --depth 1 https://github.com/100thCoin/AccuracyCoin.git 673ef550db296136d52229961e7d39366116882a
+            git -C "$d/AccuracyCoin" checkout -q FETCH_HEAD
+          fi
+      - name: nes-ffi builds for Android
+        # An rlib check needs no NDK linker; keeps the Android app's core buildable.
+        run: cargo check --locked -p nes-ffi --target aarch64-linux-android
+      - name: cargo test
+        env:
+          NES_TESTS_DIR: ${{ runner.temp }}/nes-tests
+          NES_TESTS_REQUIRED: "1"
+        run: cargo test --workspace --locked
