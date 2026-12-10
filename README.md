@@ -5,6 +5,14 @@
 
 # Crabapple
 
+Crabapple is an NES and Famicom emulator for Windows, macOS and Linux, part of Fruit Basket: 14 console emulators and one launcher; no BIOS file needed.
+
+<img src="docs/media/hero.gif" alt="Crabapple running Super Mario Bros. 3" width="480">
+
+[![Download the Fruit Basket launcher](https://img.shields.io/badge/download-Fruit%20Basket%20launcher-c0392b)](https://projects.ethanaldrich.net/fruit-basket/launcher/)
+
+Or download Crabapple alone: https://projects.ethanaldrich.net/fruit-basket/crabapple/ · Compatibility list: https://projects.ethanaldrich.net/fruit-basket/crabapple/compat.txt.html
+
 Crabapple is a from-scratch, cycle-accurate NES / Famicom emulator in Rust, Fruit Basket No. 7.
 It is a 2A03 CPU with every bus cycle modelled, a dot-accurate 2C02 PPU, the APU, and the
 mappers that cover the library. It is built clean-room from the NESdev Wiki and the public test
@@ -16,12 +24,17 @@ Where it stands:
 - AccuracyCoin scores 136/144, and every remaining failure is documented.
 - About 70 boards are supported, including MMC5, VRC6/7, Namco 163 and Sunsoft 5B with their
   expansion audio.
-- Of a 1,393-set No-Intro library, 1,293 titles run to a moving picture headless (the other
-  static ones are menus or need an accessory, and every one was reviewed). SMB, Zelda,
-  Mega Man 1-6, Castlevania I-III, Metroid, Kirby, SMB3, Punch-Out!! and Battletoads all play.
-- Ten popular games (Zelda, Metroid, Contra, Tetris, Duck Hunt, Punch-Out!!, SMB2, Ninja Gaiden,
-  Excitebike, Final Fantasy) are played by input scripts in the test suite: see
+- Fourteen games are played by hand-written input scripts in the test suite, each to a point
+  only input can reach: Zelda, Metroid, Contra, Tetris, Duck Hunt, Punch-Out!!, SMB2, Ninja
+  Gaiden, Excitebike and Final Fantasy, plus SMB 1-1, SMB3 1-1, Mega Man 2 and Battletoads. See
   `docs/playthroughs.md` for the screenshots.
+- On the compatibility list, "in-game" (23 titles) means a reviewed gameplay frame is pinned in
+  `tests/compat.toml`: the fourteen scripted games and nine more whose pinned frame shows
+  gameplay.
+- The library sweep is a weaker check. It runs each of 1,393 No-Intro sets headless, taps
+  Start, and checks only that the picture moves (`docs/library-compat.md`): 1,293 do. Those
+  titles boot; they are not confirmed playable. The sweep's static ones are menus or need an
+  accessory, and every one was reviewed.
 - The player has save states, rewind (hold Backspace), run-ahead, Game Genie codes, resume
   where you left off, Recent and Favourites tabs in the library, an NTSC composite filter, the
   Zapper on the mouse, the Four Score, and PAL colours for PAL games.
