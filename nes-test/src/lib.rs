@@ -19,7 +19,7 @@ pub fn load_rom(path: &Path) -> Result<Vec<u8>> {
         let cursor = std::io::Cursor::new(bytes);
         let mut archive = zip::ZipArchive::new(cursor).context("opening zip")?;
         let idx = (0..archive.len())
-            .find(|&i| archive.by_index(i).map(|f| f.name().to_ascii_lowercase().ends_with(".nes")).unwrap_or(false))
+            .find(|&i| archive.by_index(i).map(|f| f.name().is_ok_and(|n| n.to_ascii_lowercase().ends_with(".nes"))).unwrap_or(false))
             .ok_or_else(|| anyhow!("no .nes entry in {}", path.display()))?;
         let mut f = archive.by_index(idx)?;
         let mut out = Vec::with_capacity(f.size() as usize);
