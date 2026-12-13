@@ -9,7 +9,7 @@ Crabapple is an NES and Famicom emulator for Windows, macOS and Linux, part of F
 
 <img src="docs/media/hero.gif" alt="Crabapple running Super Mario Bros. 3" width="480">
 
-[![Download the Fruit Basket launcher](https://img.shields.io/badge/download-Fruit%20Basket%20launcher-c0392b)](https://projects.ethanaldrich.net/fruit-basket/launcher/)
+[![Download the Fruit Basket launcher](https://img.shields.io/badge/download-Fruit%20Basket%20launcher-c0392b)](https://projects.ethanaldrich.net/fruit-basket/launcher/) [![Latest release](https://img.shields.io/github/v/release/0x000NULL/crabapple?label=release)](https://github.com/0x000NULL/crabapple/releases/latest) [![GitHub downloads](https://img.shields.io/github/downloads/0x000NULL/crabapple/total?label=GitHub%20downloads)](https://github.com/0x000NULL/crabapple/releases) [![License: MIT](https://img.shields.io/github/license/0x000NULL/crabapple)](LICENSE)
 
 Or download Crabapple alone: https://projects.ethanaldrich.net/fruit-basket/crabapple/ · Compatibility list: https://projects.ethanaldrich.net/fruit-basket/crabapple/compat.txt.html
 
