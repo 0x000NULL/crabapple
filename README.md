@@ -5,7 +5,7 @@
 
 # Crabapple
 
-Crabapple is an NES and Famicom emulator for Windows, macOS and Linux, part of Fruit Basket: 14 console emulators and one launcher; no BIOS file needed.
+Crabapple is an NES and Famicom emulator for Windows, macOS and Linux, part of Fruit Basket: 15 console emulators and one launcher; no BIOS file needed.
 
 <img src="docs/media/hero.gif" alt="Crabapple running Super Mario Bros. 3" width="480">
 
