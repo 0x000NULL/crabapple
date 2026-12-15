@@ -7,24 +7,23 @@ title with its result and, for failures, the cause.
 
 ## Ground rules
 
-- **The NESdev Wiki is the spec. Clean room.** Never copy code from Mesen, puNES, FCEUX or other
-  emulators. Test ROM sources and public hardware docs are fair game. A contribution derived from
-  another emulator's code cannot be accepted.
-- **Cartridge images only** (`.nes`, iNES and NES 2.0, or a `.zip` holding one). No BIOS: FDS
-  stays unimplemented.
-- **Gates are gates.** A milestone is done only when its gate passes headless via `cargo test`.
-  Never weaken, skip or special-case a test to pass it. Goldens in `tests/golden.toml` and
-  `tests/compat.toml` are re-pinned only after reviewing the `--png`.
-- **No per-game hacks** unless COMPAT.md documents and justifies them. Header fixes go in
+- Crabapple is clean-room and the NESdev Wiki is the spec. Never copy code from Mesen, puNES,
+  FCEUX or other emulators. Test ROM sources and public hardware docs are fine to use. I can't
+  accept a contribution that's derived from another emulator's code.
+- Cartridge images only (`.nes`, iNES and NES 2.0, or a `.zip` holding one). There's no BIOS, so
+  FDS stays unimplemented.
+- A milestone is done only when its gate passes headless via `cargo test`. Don't weaken, skip or
+  special-case a test to pass it. Goldens in `tests/golden.toml` and `tests/compat.toml` are
+  re-pinned only after reviewing the `--png`.
+- No per-game hacks unless COMPAT.md documents and justifies them. Header fixes go in
   `nes-core/src/cart/header_fix.rs`, keyed by CRC32 and documented the same way.
-- **ROMs are never committed.** `Games/` and `tools/` are gitignored. Paths come from env:
-  `NES_ROM`, `NES_TESTS_DIR` (see `.env.example`).
-- **Branding.** Read `docs/branding/README.txt` before any UI, README, icon, window title or
-  about screen, and apply it exactly. The names and marks are not MIT-licensed (see `NOTICE`).
-- **The cheat list** (`nes-frontend/assets/cheats-nes.txt.gz`) is libretro-database's, under
-  CC BY-SA 4.0 (`CHEATS-LICENSE.txt`); rebuild it with `scripts/build-cheatdb.py` rather than
-  editing it.
-- **Commits** are signed. Regressions block.
+- ROMs are never committed. `Games/` and `tools/` are gitignored. Paths come from env: `NES_ROM`,
+  `NES_TESTS_DIR` (see `.env.example`).
+- Read `docs/branding/README.txt` before any UI, README, icon, window title or about screen, and
+  apply it exactly. The names and marks are not MIT-licensed (see `NOTICE`).
+- The cheat list (`nes-frontend/assets/cheats-nes.txt.gz`) is libretro-database's, under CC BY-SA
+  4.0 (`CHEATS-LICENSE.txt`). Rebuild it with `scripts/build-cheatdb.py` instead of editing it.
+- Commits are signed. A change that causes a regression doesn't go in.
 
 ## Layout
 
@@ -133,7 +132,7 @@ headers (`libasound2-dev libudev-dev`).
 ## Shared UI crates
 
 The frontend uses the fruit-basket repository's crates at v0.5.0 (`basket-ui`, `basket-app`,
-`basket-build`; git tag), extracted from Strawberry. Do not edit them from here; use `[patch]` to
+`basket-build`; git tag), extracted from Strawberry. Don't edit them from here. Use `[patch]` to
 a fruit-basket checkout for local development of the crates themselves. The app supplies
 `Screen{256,240}`, a colour table for `blit_indexed` (`pixels::lut`: 512 game colours plus the
 dimmed, grey and Pixel-palette texels the overlay and the states screen need), `NES_BUTTONS`
@@ -165,11 +164,11 @@ test ROMs (cached between runs), checks nes-ffi for aarch64-linux-android and ru
 tag on Windows, Linux and macOS (x64 and arm64) and publishes them, each with a `.sha256`; a
 manual run uploads artifacts only.
 
-**AccuracyCoin is pinned to 673ef55** in `ci.yml` and `scripts/fetch-tests.ps1`, the commit
+AccuracyCoin is pinned to 673ef55 in `ci.yml` and `scripts/fetch-tests.ps1`, the commit
 `tests/accuracycoin.toml` was written against. Upstream 9fc47e0 (2026-10-05: a stricter
 "Misaligned OAM Behavior", which fails with error 4, plus 2 new tests) is the next accuracy item
-(docs/COMPAT.md). The pin keeps CI testing what local tests; it is not a waiver. To move it: fix
-the PPU, run `python scripts/accuracycoin.py --sync`, and bump both pins together.
+(docs/COMPAT.md). The pin keeps CI and local runs testing the same thing. It is not a waiver. To
+move it: fix the PPU, run `python scripts/accuracycoin.py --sync`, and bump both pins together.
 
 ## Releases
 

@@ -5,23 +5,22 @@ Favourites tabs), a pause menu, save-state slots, rewind, run-ahead, resume wher
 Game Genie cheats with a built-in cheat list, settings and a developer bench. No BIOS is involved, and Famicom Disk
 System images aren't supported.
 
-This covers v1.0.0 (2026-10-06), the first stable release; the packages are on the GitHub
-release page, and the Fruit Basket launcher installs it from its feed.
+This covers v1.0.0 (2026-10-06), the first stable release. The packages are on the GitHub release
+page, and the Fruit Basket launcher installs it from its feed.
 
 ## Run it
 
-- **Windows**: unzip, then double-click `crabapple.exe` or run it from a terminal.
-- **macOS** (x64 and arm64 packages since v0.12.1; or build from source with
-  `cargo build --release -p nes-frontend`): run `tar xzf crabapple-*.tar.gz`,
-  then `./crabapple`.
+- Windows: unzip, then double-click `crabapple.exe` or run it from a terminal.
+- macOS (x64 and arm64 packages since v0.12.1; or build from source with
+  `cargo build --release -p nes-frontend`): run `tar xzf crabapple-*.tar.gz`, then `./crabapple`.
   - The binary isn't notarised, so the first launch may need *System Settings › Privacy &
     Security › Open Anyway*.
   - There's no app bundle, so the Dock shows a generic icon.
-- **Linux**: run `tar xzf crabapple-*.tar.gz`, then `./crabapple`. It needs ALSA (`libasound2`)
-  and an X11 or XWayland display.
+- Linux: run `tar xzf crabapple-*.tar.gz`, then `./crabapple`. It needs ALSA (`libasound2`) and
+  an X11 or XWayland display.
 
-With no arguments the **library** opens. Add your game folder in *Settings › System* (type or
-paste the path and press Enter), or give it on the command line:
+If you run it with no arguments, the library opens. Add your game folder in *Settings › System*
+(type or paste the path and press Enter), or give it on the command line:
 
 ```
 crabapple --library "D:\Games\NES"
@@ -69,12 +68,12 @@ stars the selected game (gamepad: Y). Typing a letter searches.
 ## Cheats
 
 *Pause menu › CHEATS*:
-- **CHEAT LIST (N)** lists the cheats known for this game, from a built-in list of about 38,000
+- CHEAT LIST (N) lists the cheats known for this game, from a built-in list of about 38,000
   (libretro-database, CC BY-SA 4.0, see `CHEATS-LICENSE.txt`). A switches one on or off;
   Select/Start turn pages.
-- **ADD CODE** takes a Game Genie code (6 or 8 letters) or a raw `AAAA:VV` / `AAAA?CC:VV`, then
-  an optional name, typed on the keyboard (Enter goes on, Esc goes back). A raw code on RAM
-  holds that byte; `+` chains several codes into one cheat.
+- ADD CODE takes a Game Genie code (6 or 8 letters) or a raw `AAAA:VV` / `AAAA?CC:VV`, then an
+  optional name, typed on the keyboard (Enter goes on, Esc goes back). A raw code on RAM holds
+  that byte; `+` chains several codes into one cheat.
 - In the list, A switches a code on or off and Select pressed twice deletes it.
 
 The codes a game uses are kept in `<rom stem>.cheats.toml` beside the ROM, and stay on across
@@ -82,19 +81,18 @@ resets, state loads and restarts.
 
 ## Resume and run-ahead
 
-- **Resume** (*Settings › Saves*): quitting mid-game keeps your place. The next time you start
-  the game from the library, it asks RESUME / START OVER, or (set to Always) resumes straight
-  away. `--slot N` and `--no-resume` skip it; the resume point is kept until the next quit.
-- **Run-ahead** (*Settings › Sound & timing*): 1 or 2 frames makes the game answer your buttons
+- Resume (*Settings › Saves*): quitting mid-game keeps your place. The next time you start the
+  game from the library, it asks RESUME / START OVER, or (set to Always) resumes straight away.
+  `--slot N` and `--no-resume` skip it; the resume point is kept until the next quit.
+- Run-ahead (*Settings › Sound & timing*): 1 or 2 frames makes the game answer your buttons
   sooner, at the cost of running each frame twice or three times. VRC7 games' music may click.
 
 ## Accessories
 
 The accessories are under *Settings › Saves · Accessories*.
-- **Zapper (controller port 2):** aim with the mouse and click to fire. A right-click fires away
-  from the screen, the same as pointing the gun away. Try Duck Hunt or Hogan's Alley.
-- **Four Score:** players 3 and 4 use the third and fourth gamepads. They have no keyboard
-  bindings.
+- Zapper (controller port 2): aim with the mouse and click to fire. A right-click fires away from
+  the screen, the same as pointing the gun away. Try Duck Hunt or Hogan's Alley.
+- Four Score: players 3 and 4 use the third and fourth gamepads. They have no keyboard bindings.
 
 ## Picture
 
@@ -109,16 +107,15 @@ PAL and Dendy games run at their own speed with the PAL colour table.
 
 ## Where things are kept
 
-- **Game saves:** `<rom>.sav` beside the ROM.
-- **Save states:** eight slots per game, `<rom stem>.s1.state` … `.s8.state`, beside the ROM.
-- **Resume point:** `<rom stem>.s9.state`, and **cheats:** `<rom stem>.cheats.toml`, beside the
-  ROM.
-- **Settings:** `settings.toml`, in plain TOML that's safe to edit:
+- Game saves: `<rom>.sav` beside the ROM.
+- Save states: eight slots per game, `<rom stem>.s1.state` … `.s8.state`, beside the ROM.
+- Resume point: `<rom stem>.s9.state`, and cheats: `<rom stem>.cheats.toml`, beside the ROM.
+- Settings: `settings.toml`, in plain TOML that's safe to edit:
   - Windows: `%APPDATA%\crabapple\settings.toml`
   - macOS: `~/Library/Application Support/crabapple/settings.toml`
   - Linux: `~/.config/crabapple/settings.toml`
-- **Library index, title pictures and the Recent list:** the `crabapple/` folder in the user
-  cache folder. Favourites and the last library tab are in `settings.toml`.
+- Library index, title pictures and the Recent list: the `crabapple/` folder in the user cache
+  folder. Favourites and the last library tab are in `settings.toml`.
 
 ## Recording a play-through
 
