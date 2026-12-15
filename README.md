@@ -14,9 +14,9 @@ Crabapple is an NES and Famicom emulator for Windows, macOS and Linux, part of F
 Or download Crabapple alone: https://projects.ethanaldrich.net/fruit-basket/crabapple/ · Compatibility list: https://projects.ethanaldrich.net/fruit-basket/crabapple/compat.txt.html
 
 Crabapple is a from-scratch, cycle-accurate NES / Famicom emulator in Rust, Fruit Basket No. 7.
-It is a 2A03 CPU with every bus cycle modelled, a dot-accurate 2C02 PPU, the APU, and the
-mappers that cover the library. It is built clean-room from the NESdev Wiki and the public test
-ROMs, and it plays cartridge images only (iNES and NES 2.0). No BIOS is needed.
+It has a 2A03 CPU with every bus cycle modelled, a dot-accurate 2C02 PPU, the APU, and the mappers that cover the
+library. It's built clean-room from the NESdev Wiki and the public test ROMs. It only plays cartridge images (iNES
+and NES 2.0), and it doesn't need a BIOS.
 
 Where it stands:
 - The CPU, PPU, APU and MMC3 test suites from the NESdev community all pass: nestest matches its
@@ -32,18 +32,17 @@ Where it stands:
   `tests/compat.toml`: the fourteen scripted games and nine more whose pinned frame shows
   gameplay.
 - The library sweep is a weaker check. It runs each of 1,393 No-Intro sets headless, taps
-  Start, and checks only that the picture moves (`docs/library-compat.md`): 1,293 do. Those
-  titles boot; they are not confirmed playable. The sweep's static ones are menus or need an
-  accessory, and every one was reviewed.
+  Start, and only checks that the picture moves (`docs/library-compat.md`). 1,293 do. Those titles boot, but they
+  aren't confirmed playable. The ones that stay static in the sweep are menus or need an accessory, and every one of
+  them was reviewed.
 - The player has save states, rewind (hold Backspace), run-ahead, Game Genie codes, resume
   where you left off, Recent and Favourites tabs in the library, an NTSC composite filter, the
   Zapper on the mouse, the Four Score, and PAL colours for PAL games.
 
 Packages for Windows, Linux and macOS (x64 and arm64) are on the GitHub release page (the
 latest is v1.0.0, also in the Fruit Basket launcher's feed).
-`QUICKSTART.md` covers running the player, `CONTRIBUTING.md` building, testing and the rules,
-`docs/COMPAT.md` lists every test ROM and title with its result, and `docs/library-compat.md`
-has the library sweep.
+`QUICKSTART.md` covers running the player and `CONTRIBUTING.md` has building, testing and the rules.
+`docs/COMPAT.md` lists every test ROM and title with its result, and `docs/library-compat.md` has the library sweep.
 
 ## Building
 
@@ -71,14 +70,14 @@ cargo run --release -p nes-frontend -- --headless --frames 600 --dump-screen out
 `--headless` runs without a window through the same harness as `nes-test` and exits 0 on a
 pass, 1 on a fail and 2 on an error.
 
-The player is the Fruit Basket frontend Strawberry uses (the shared
-[fruit-basket](https://github.com/0x000NULL/fruit-basket) crates): a library of cartridges with
-title-screen labels, the game on a dark letterbox at whole-number scales, a pause menu drawn in
-the picture, eight save-state slots per game, settings laid out as a manual, and a developer
-bench. Battery saves go to `<rom>.sav`, states to `<rom>.s1.state` … `.s8.state`, the resume
-point to `<rom>.s9.state` (each state with its picture as `<rom>.s<N>.png`) and Game Genie
-codes to `<rom>.cheats.toml`, all beside the ROM.
-Settings live in `<config dir>/crabapple/settings.toml`.
+The player is the same Fruit Basket frontend that Strawberry uses (the shared
+[fruit-basket](https://github.com/0x000NULL/fruit-basket) crates). It has a library of cartridges with title-screen
+labels, the game on a dark letterbox at whole-number scales, a pause menu drawn in the picture, eight save-state
+slots per game, settings laid out as a manual, and a developer bench.
+
+Battery saves go to `<rom>.sav`, states go to `<rom>.s1.state` … `.s8.state`, the resume point goes to
+`<rom>.s9.state` (each state has its picture as `<rom>.s<N>.png`), and Game Genie codes go to `<rom>.cheats.toml`.
+All of those are next to the ROM. Settings are in `<config dir>/crabapple/settings.toml`.
 
 | Player 1 | Player 2 | NES |
 |---|---|---|
@@ -113,18 +112,18 @@ In the library, Z plays, X ejects, F3 resumes the newest save state and F2 opens
 states. F4 and Shift+F4 (or a pad's shoulder buttons) turn the All, Recent and Favourites tabs,
 and F5 (or a pad's Y) stars the selected game.
 
-- **Run-ahead** (Settings › Sound & timing: off, 1 or 2 frames) shows the game one or two
-  frames ahead, so it answers your buttons sooner. It costs about one extra frame of CPU per
+- Run-ahead (Settings › Sound & timing: off, 1 or 2 frames) shows the game one or two
+  frames ahead, so it responds to your buttons sooner. It costs about one extra frame of CPU per
   frame (SMB runs at ~280 fps headless with 1 frame). VRC7 music may click, because the FM
   chip's analogue state is not part of a save state.
-- **Resume** (Settings › Saves: ask, always, off): quitting mid-game keeps your place. The next
+- Resume (Settings › Saves: ask, always, off) keeps your place when you quit in the middle of a game. The next
   time the game starts from the library, it asks RESUME / START OVER over the picture where you
   stopped, or resumes straight away. `--slot N`, `--no-resume` and the library's Resume skip it.
-- **Cheats** (pause menu › CHEATS): Game Genie codes, 6 or 8 letters, or raw `AAAA:VV` and
+- Cheats (pause menu › CHEATS): Game Genie codes, 6 or 8 letters, or raw `AAAA:VV` and
   `AAAA?CC:VV`. A raw code on RAM ($0000-$1FFF) or work RAM ($6000-$7FFF) holds that byte, and
   `+` chains several codes into one cheat. A switches a code on or off, SELECT twice deletes
   it, and ADD CODE takes a code and a name from the keyboard.
-- **CHEAT LIST**: a built-in list of about 38,000 cheats for 1,800 games, from libretro-database
+- CHEAT LIST: a built-in list of about 38,000 cheats for 1,800 games, from libretro-database
   (CC BY-SA 4.0, see `CHEATS-LICENSE.txt`). A game is found by its PRG+CHR CRC32, so renamed
   ROMs still match, else by its No-Intro file name. A switches a listed cheat on or off and
   copies it into the game's own codes. 1,030 of the 1,376 games in a full No-Intro set have
