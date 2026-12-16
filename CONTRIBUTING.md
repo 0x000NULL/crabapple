@@ -7,7 +7,7 @@ title with its result and, for failures, the cause.
 
 ## Ground rules
 
-- Crabapple is clean-room and the NESdev Wiki is the spec. Never copy code from Mesen, puNES,
+- The NESdev Wiki is the spec. Never copy code from Mesen, puNES,
   FCEUX or other emulators. Test ROM sources and public hardware docs are fine to use. I can't
   accept a contribution that's derived from another emulator's code.
 - Cartridge images only (`.nes`, iNES and NES 2.0, or a `.zip` holding one). There's no BIOS, so

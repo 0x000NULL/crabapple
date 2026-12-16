@@ -15,7 +15,7 @@ Or download Crabapple alone: https://projects.ethanaldrich.net/fruit-basket/crab
 
 Crabapple is a from-scratch, cycle-accurate NES / Famicom emulator in Rust, Fruit Basket No. 7.
 It has a 2A03 CPU with every bus cycle modelled, a dot-accurate 2C02 PPU, the APU, and the mappers that cover the
-library. It's built clean-room from the NESdev Wiki and the public test ROMs. It only plays cartridge images (iNES
+library. It's built from the NESdev Wiki and the public test ROMs. It only plays cartridge images (iNES
 and NES 2.0), and it doesn't need a BIOS.
 
 Where it stands:
