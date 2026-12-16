@@ -159,6 +159,12 @@ A crabapple is small, hard and wild: the apple from before the orchard. Cut acro
 five seeds in a star. The mark is a 16 × 16 sprite in four colours, shown only at whole-number
 scales. See `docs/branding/`.
 
+## How it's built
+
+Most of this code is written by an AI coding agent. I set the rules it works under and the
+documents it can use. I write some of the code myself and review the rest. I test the builds by
+hand and decide what ships. `docs/COMPAT.md` lists what was tested.
+
 ## Licence
 
 MIT (see `LICENSE`). The built-in cheat list is libretro-database's, under CC BY-SA 4.0: see
