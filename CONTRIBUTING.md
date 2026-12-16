@@ -1,9 +1,9 @@
 # Contributing to Crabapple
 
-Crabapple is a from-scratch, cycle-accurate NES / Famicom emulator in Rust, Fruit Basket No. 7.
-Its siblings are Strawberry (GBA), Olive (Game Boy), Mulberry (SNES), Pomegranate and Grenadine
-(PS2). `docs/ARCHITECTURE.md` is the design contract. `docs/COMPAT.md` lists every test ROM and
-title with its result and, for failures, the cause.
+Crabapple is a cycle-accurate NES / Famicom emulator, written from scratch in Rust. It's Fruit Basket No. 7.
+Its siblings are Strawberry (GBA), Olive (Game Boy), Mulberry (SNES), Pomegranate and Grenadine (PS2).
+`docs/ARCHITECTURE.md` is the design contract. `docs/COMPAT.md` lists every test ROM and title with its
+result. For failures, it gives the cause.
 
 ## Ground rules
 
@@ -19,8 +19,8 @@ title with its result and, for failures, the cause.
   `nes-core/src/cart/header_fix.rs`, keyed by CRC32 and documented the same way.
 - ROMs are never committed. `Games/` and `tools/` are gitignored. Paths come from env: `NES_ROM`,
   `NES_TESTS_DIR` (see `.env.example`).
-- Read `docs/branding/README.txt` before any UI, README, icon, window title or about screen, and
-  apply it exactly. The names and marks are not MIT-licensed (see `NOTICE`).
+- Read `docs/branding/README.txt` before any UI, README, icon, window title or about screen. Apply it
+  exactly. The names and marks are not MIT-licensed (see `NOTICE`).
 - The cheat list (`nes-frontend/assets/cheats-nes.txt.gz`) is libretro-database's, under CC BY-SA
   4.0 (`CHEATS-LICENSE.txt`). Rebuild it with `scripts/build-cheatdb.py` instead of editing it.
 - Commits are signed. A change that causes a regression doesn't go in.
@@ -132,47 +132,53 @@ headers (`libasound2-dev libudev-dev`).
 ## Shared UI crates
 
 The frontend uses the fruit-basket repository's crates at v0.5.0 (`basket-ui`, `basket-app`,
-`basket-build`; git tag), extracted from Strawberry. Don't edit them from here. Use `[patch]` to
-a fruit-basket checkout for local development of the crates themselves. The app supplies
-`Screen{256,240}`, a colour table for `blit_indexed` (`pixels::lut`: 512 game colours plus the
-dimmed, grey and Pixel-palette texels the overlay and the states screen need), `NES_BUTTONS`
-(menus: A confirm, B back, SELECT/START pages), `glue::Machine` for `SaveRam`/`Snapshot`,
-`glue::NesPlatform` for the library, the brand, the region's fps, slot magic `NESL` and app dir
-`crabapple`.
+`basket-build`; git tag). They were extracted from Strawberry. Don't edit them from here. Use `[patch]` to a
+fruit-basket checkout for local development of the crates themselves. The app supplies:
+- `Screen{256,240}`
+- a colour table for `blit_indexed` (`pixels::lut`: 512 game colours plus the dimmed, grey and Pixel-palette
+  texels the overlay and the states screen need)
+- `NES_BUTTONS` (menus: A confirm, B back, SELECT/START pages)
+- `glue::Machine` for `SaveRam`/`Snapshot`, and `glue::NesPlatform` for the library
+- the brand, the region's fps, slot magic `NESL` and app dir `crabapple`
 
 Keys (defaults, rebindable in Settings): player 1 Z=A X=B RShift=Select Enter=Start arrows;
 player 2 G=A F=B 1=Select 2=Start WASD (`keymap_p2`); pads South=A East=B, first pad = player
 1 (`gamepad_ports`). Esc/P pause menu (pads: Guide, or SELECT+START held 1 s;
 `input::PadPause`), Tab fast-forward, F1/F3 save/load slot, F2 save states, F4 reset, F5 write
 .sav, N frame step, Backspace (held) rewind, F10 register dump, F11 screenshot, F12 bench.
-Settings › Accessories plugs the Zapper (mouse) into port 2 and the Four Score (players 3-4 =
-pads 3-4). Library: F4 / Shift+F4 (pads: shoulders) turn the tabs, F5 (pads: Y) stars a game. In
-the pause menu's ADD CODE fields keys are text, not hotkeys. Pinned renders
-(`nes-frontend/src/pinned.rs`) are re-pinned only after reviewing the PNGs.
+Settings › Accessories plugs the Zapper (mouse) into port 2 and the Four Score (players 3-4 = pads 3-4).
+Library: F4 / Shift+F4 (pads: shoulders) turn the tabs, F5 (pads: Y) stars a game. In the pause menu's ADD
+CODE fields, keys are text, not hotkeys. Pinned renders (`nes-frontend/src/pinned.rs`) are re-pinned only
+after reviewing the PNGs.
 
 The docs every Fruit Basket repo shares live in the fruit-basket repository's `docs/`
-(https://github.com/0x000NULL/fruit-basket/tree/main/docs): ECOSYSTEM, LAUNCHER-CONTRACT (the
-flags and files the launcher relies on), RELEASING, and DEPS (the dependency versions every fruit
-matches; rust-version 1.89). Read them before a re-pin, a release or a new launcher flag.
+(https://github.com/0x000NULL/fruit-basket/tree/main/docs):
+- ECOSYSTEM
+- LAUNCHER-CONTRACT: the flags and files the launcher relies on
+- RELEASING
+- DEPS: the dependency versions every fruit matches (rust-version 1.89)
+
+Read them before a re-pin, a release or a new launcher flag.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on GitHub-hosted runners on every push to main and every pull
-request. It installs `libasound2-dev libudev-dev` (the frontend's cpal and gilrs), clones the
-test ROMs (cached between runs), checks nes-ffi for aarch64-linux-android and runs
-`cargo test --workspace` with `NES_TESTS_REQUIRED=1`. `release.yml` builds packages for a `v*`
-tag on Windows, Linux and macOS (x64 and arm64) and publishes them, each with a `.sha256`; a
-manual run uploads artifacts only.
+`.github/workflows/ci.yml` runs on GitHub-hosted runners on every push to main and every pull request. It:
+- installs `libasound2-dev libudev-dev` (the frontend's cpal and gilrs)
+- clones the test ROMs (cached between runs)
+- checks nes-ffi for aarch64-linux-android
+- runs `cargo test --workspace` with `NES_TESTS_REQUIRED=1`
 
-AccuracyCoin is pinned to 673ef55 in `ci.yml` and `scripts/fetch-tests.ps1`, the commit
-`tests/accuracycoin.toml` was written against. Upstream 9fc47e0 (2026-10-05: a stricter
-"Misaligned OAM Behavior", which fails with error 4, plus 2 new tests) is the next accuracy item
-(docs/COMPAT.md). The pin keeps CI and local runs testing the same thing. It is not a waiver. To
+`release.yml` builds packages for a `v*` tag on Windows, Linux and macOS (x64 and arm64). It publishes them,
+each with a `.sha256`. A manual run uploads artifacts only.
+
+AccuracyCoin is pinned to 673ef55 in `ci.yml` and `scripts/fetch-tests.ps1`. That's the commit
+`tests/accuracycoin.toml` was written against. Upstream 9fc47e0 is the next accuracy item (docs/COMPAT.md).
+It's from 2026-10-05 and has a stricter "Misaligned OAM Behavior", which fails with error 4, plus 2 new tests. The pin keeps CI and local runs testing the same thing. It is not a waiver. To
 move it: fix the PPU, run `python scripts/accuracycoin.py --sync`, and bump both pins together.
 
 ## Releases
 
-1. Bump the workspace version, add a dated `## vX.Y.Z` CHANGELOG section, get `cargo test
+1. Bump the workspace version and add a dated `## vX.Y.Z` CHANGELOG section. Get `cargo test
    --workspace` green, commit and push, and wait for `ci.yml` to go green.
 2. A signed `v*` tag runs `release.yml`.
 3. At the tagged commit, `python scripts/site-data.py --out target/site/crabapple-vX.Y.Z` writes
